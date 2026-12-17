@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="ur" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Car HUD" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <title>Car HUD — Live GPS Head-Up Display</title>
+  <style>
+    :root {
+      --hud-color: #00ff66;
+      --hud-glow: rgba(0, 255, 102, 0.55);
+      --panel-bg: #0c0d10;
+      --panel-card: #14161c;
+      --panel-border: #232733;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #00ff66;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: #000000;
+      color: var(--text-main);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    .urdu {
+      direction: rtl;
+      font-family: "Noto Nastaliq Urdu", "Segoe UI", Tahoma, sans-serif;
+    }
+
+    .app {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: env(safe-area-inset-top, 10px) 12px env(safe-area-inset-bottom, 14px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 100dvh;
+    }
+
+    /* Top Header */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 2px 10px;
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+      flex-shrink: 0;
+    }
+    .dot.warn { background: #f59e0b; box-shadow: 0 0 10px #f59e0b; }
+    .dot.err { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-card);
+      color: var(--text-main);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: opacity 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn.active {
+      background: var(--hud-color);
+      color: #000000;
+      border-color: var(--hud-color);
+      font-weight: 700;
+    }
+
+    /* Pure OLED Black HUD Display */
+    .hud-screen {
+      background: #000000;
+      color: var(--hud-color);
+      border: 1px solid #1a1d24;
+      border-radius: 20px;
+      padding: 18px 20px;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      cursor: pointer;
+      transition: filter 0.15s ease;
+    }
+
+    .hud-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.2s ease;
+    }
+
+    .hud-mirror-v { transform: scaleY(-1); }
+    .hud-mirror-h { transform: scaleX(-1); }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      opacity: 0.92;
+    }
+
+    .hud-badges, .hud-right-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-badge {
+      padding: 2px 8px;
+      border: 1px solid currentColor;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .hud-center {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 4px 0;
+    }
+
+    .hud-arc-svg {
+      width: 100%;
+      max-width: 360px;
+      height: auto;
+      overflow: visible;
+      filter: drop-shadow(0 0 8px var(--hud-glow));
+    }
+
+    .hud-speed-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 10px;
+    }
+
+    .over-limit-pill {
+      display: none;
+      margin-bottom: 6px;
+      padding: 2px 10px;
+      border-radius: 6px;
+      background: #ff2e4c;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      animation: blink 0.6s ease-in-out infinite;
+    }
+    .over-limit-pill.show { display: inline-block; }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .hud-speed {
+      font-size: clamp(78px, 21vw, 136px);
+      font-weight: 900;
+      line-height: 0.9;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 22px var(--hud-glow), 0 0 48px var(--hud-glow);
+    }
+
+    .hud-unit-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .hud-unit {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      opacity: 0.9;
+    }
+
+    .hud-limit-tag {
+      font-size: 12px;
+      opacity: 0.72;
+    }
+
+    .hud-bottom {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      opacity: 0.65;
+      letter-spacing: 0.08em;
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .stat-unit {
+      font-size: 11px;
+      opacity: 0.75;
+    }
+
+    .focus-hint {
+      display: none;
+      position: absolute;
+      bottom: 8px;
+      right: 12px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.3);
+      font-family: ui-monospace, monospace;
+      pointer-events: none;
+    }
+
+    /* Controls Panel */
+    .controls {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 20px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 500px) {
+      .quick-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .tile-btn {
+      appearance: none;
+      background: var(--panel-card);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+    .tile-btn:active { transform: scale(0.97); }
+    .tile-btn.on { border-color: var(--hud-color); }
+    .tile-title { font-size: 12px; font-weight: 700; }
+    .tile-sub { font-size: 12px; color: var(--text-muted); }
+
+    .sub-box {
+      background: var(--panel-card);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 560px) {
+      .sliders-grid { grid-template-columns: 1fr; }
+    }
+
+    .slider-label {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .slider-val {
+      font-size: 12px;
+      font-family: ui-monospace, monospace;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--hud-color);
+      cursor: pointer;
+    }
+
+    .swatches {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+      opacity: 0.78;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .swatch.selected {
+      opacity: 1;
+      border-color: #ffffff;
+      transform: scale(1.12);
+    }
+
+    .tip-box {
+      background: var(--panel-card);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Pure Fullscreen HUD Mode */
+    body.focus-mode .top-bar,
+    body.focus-mode .controls {
+      display: none !important;
+    }
+
+    body.focus-mode .app {
+      padding: 0;
+      max-width: 100%;
+    }
+
+    body.focus-mode .hud-screen {
+      min-height: 100dvh;
+      border: none;
+      border-radius: 0;
+      padding: env(safe-area-inset-top, 16px) 24px env(safe-area-inset-bottom, 16px);
+    }
+
+    body.focus-mode .hud-speed {
+      font-size: clamp(110px, 28vw, 210px);
+    }
+
+    body.focus-mode .focus-hint {
+      display: block;
+    }
+
+    /* Landscape Optimization for Car Dashboard */
+    @media (orientation: landscape) and (max-height: 520px) {
+      body.focus-mode .hud-arc-svg {
+        max-width: 300px;
+      }
+      body.focus-mode .hud-speed {
+        font-size: 120px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <!-- Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="dot" id="statusDot"></div>
+        <div>
+          <div class="brand-title">Car HUD Speedometer</div>
+          <div class="brand-sub urdu" id="statusSub">لائیو GPS موڈ — گاڑی کے لیے تیار</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="btnGps" class="btn active">GPS Live</button>
+        <button id="btnDemo" class="btn">Demo</button>
+        <button id="btnFullHud" class="btn">Full HUD</button>
+      </div>
+    </header>
+
+    <!-- Pure Black HUD Display -->
+    <section id="hudScreen" class="hud-screen" title="Tap in Full HUD mode to show controls">
+      <div id="hudContent" class="hud-content">
+
+        <div class="hud-top">
+          <div class="hud-badges">
+            <span id="hudModeBadge" class="hud-badge">GPS LIVE</span>
+            <span id="hudMirrorBadge" class="hud-badge hidden">MIRROR V</span>
+          </div>
+          <div class="hud-right-meta">
+            <span id="hudBattery" class="hidden"></span>
+            <span><strong id="hudCompassDir">N</strong> <span id="hudCompassDeg" style="opacity:0.7">0°</span></span>
+            <strong id="hudClock">--:--</strong>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <svg class="hud-arc-svg" viewBox="0 0 320 185" aria-hidden="true">
+            <path d="M 32 162 A 128 128 0 0 1 288 162"
+                  fill="none" stroke="currentColor" stroke-opacity="0.16"
+                  stroke-width="14" stroke-linecap="round" stroke-dasharray="6 8"/>
+            <path id="speedArc" d="M 32 162 A 128 128 0 0 1 288 162"
+                  fill="none" stroke="currentColor" stroke-width="14"
+                  stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402"
+                  style="transition: stroke-dashoffset 0.14s linear;"/>
+            <circle id="limitDot" cx="160" cy="34" r="5" fill="#ff2e4c"/>
+          </svg>
+
+          <div class="hud-speed-overlay">
+            <div id="overLimitPill" class="over-limit-pill">OVER LIMIT</div>
+            <div id="hudSpeed" class="hud-speed">0</div>
+            <div class="hud-unit-row">
+              <span id="hudUnit" class="hud-unit">KM/H</span>
+              <span style="opacity:0.4">|</span>
+              <span class="hud-limit-tag">LIMIT <span id="hudLimitVal">80</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-bottom">
+          <div>
+            <div class="stat-label">TRIP</div>
+            <div class="stat-val"><span id="hudTrip">0.00</span> <span id="hudTripUnit" class="stat-unit">km</span></div>
+          </div>
+          <div>
+            <div class="stat-label">MAX</div>
+            <div class="stat-val"><span id="hudMax">0</span> <span id="hudMaxUnit" class="stat-unit">km/h</span></div>
+          </div>
+          <div>
+            <div class="stat-label">TIME</div>
+            <div id="hudTime" class="stat-val">00:00</div>
+          </div>
+        </div>
+
+      </div>
+      <div class="focus-hint">Tap anywhere to show controls</div>
+    </section>
+
+    <!-- Controls -->
+    <section class="controls">
+
+      <div class="quick-grid">
+        <button id="btnMirror" class="tile-btn">
+          <span class="tile-title">HUD Mirror</span>
+          <span id="mirrorLabel" class="tile-sub urdu">سیدھا (Off)</span>
+        </button>
+        <button id="btnUnit" class="tile-btn">
+          <span class="tile-title">Unit</span>
+          <span id="unitLabel" class="tile-sub">KM/H</span>
+        </button>
+        <button id="btnSound" class="tile-btn on">
+          <span class="tile-title">Alert Beep</span>
+          <span id="soundLabel" class="tile-sub">ON</span>
+        </button>
+        <button id="btnReset" class="tile-btn">
+          <span class="tile-title">Reset Trip</span>
+          <span class="tile-sub urdu">صفر کریں</span>
+        </button>
+      </div>
+
+      <!-- GPS Status Box -->
+      <div id="gpsBox" class="sub-box">
+        <div class="row-between">
+          <div>
+            <div class="slider-label">Live GPS Status</div>
+            <div id="gpsMsg" class="tile-sub urdu" style="margin-top:3px">موبائل GPS سگنل تلاش کیا جا رہا ہے...</div>
+          </div>
+          <div class="slider-val" style="color:var(--text-muted); text-align:right">
+            <div>ACC: <span id="gpsAcc">--</span>m</div>
+            <div>ALT: <span id="gpsAlt">--</span>m</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Demo Simulator Box -->
+      <div id="demoBox" class="sub-box hidden">
+        <div class="row-between">
+          <div class="slider-label">Demo Simulator <span class="tile-sub urdu">(ٹیسٹ کرنے کے لیے)</span></div>
+          <button id="btnAutoDrive" class="btn active">Pause Auto-Drive</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px">
+          <span class="slider-val" style="color:var(--text-muted)">0</span>
+          <input id="demoSlider" type="range" min="0" max="180" value="65" />
+          <span id="demoSliderLabel" class="slider-val" style="min-width:62px; text-align:right">65 km/h</span>
+        </div>
+      </div>
+
+      <!-- Speed Limit & Brightness -->
+      <div class="sliders-grid">
+        <div class="sub-box">
+          <div class="row-between">
+            <span class="slider-label">Speed Limit Alert</span>
+            <span id="limitLabel" class="slider-val">80 km/h</span>
+          </div>
+          <input id="limitSlider" type="range" min="30" max="160" step="5" value="80" />
+        </div>
+        <div class="sub-box">
+          <div class="row-between">
+            <span class="slider-label">HUD Brightness</span>
+            <span id="brightLabel" class="slider-val">100%</span>
+          </div>
+          <input id="brightSlider" type="range" min="25" max="100" step="5" value="100" />
+        </div>
+      </div>
+
+      <!-- Color Swatches & Wake Lock -->
+      <div class="row-between" style="padding-top:2px">
+        <div class="swatches">
+          <span class="tile-sub" style="font-weight:600">Color:</span>
+          <button class="swatch selected" data-color="#00ff66" data-glow="rgba(0,255,102,0.55)" style="background:#00ff66" title="Neon Green"></button>
+          <button class="swatch" data-color="#00e5ff" data-glow="rgba(0,229,255,0.55)" style="background:#00e5ff" title="Cyber Cyan"></button>
+          <button class="swatch" data-color="#ffb300" data-glow="rgba(255,179,0,0.55)" style="background:#ffb300" title="Amber"></button>
+          <button class="swatch" data-color="#ff2e4c" data-glow="rgba(255,46,76,0.55)" style="background:#ff2e4c" title="Red"></button>
+          <button class="swatch" data-color="#ffffff" data-glow="rgba(255,255,255,0.55)" style="background:#ffffff" title="White"></button>
+        </div>
+
+        <button id="btnWake" class="btn">Screen Awake: <span id="wakeLabel">OFF</span></button>
+      </div>
+
+      <!-- Urdu Guide -->
+      <div class="tip-box urdu">
+        <strong>گاڑی میں استعمال کا طریقہ:</strong> موبائل کو ڈیش بورڈ پر رکھیں، <strong>HUD Mirror</strong> آن کریں اور <strong>Full HUD</strong> دبا دیں۔ رفتار گاڑی کے فرنٹ شیشے پر بالکل سیدھی نظر آئے گی۔ اسے اپنے موبائل کی ہوم اسکرین پر ایپ کی طرح انسٹال (Add to Home Screen) بھی کر سکتے ہیں — یہ انٹرنیٹ کے بغیر بھی کام کرتی ہے۔
+      </div>
+
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'car_hud_prefs_v1';
+      const saved = (() => {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+        catch (_) { return {}; }
+      })();
+
+      const state = {
+        mode: 'gps', // Start in live GPS mode for real car usage
+        autoDrive: true,
+        speedKmh: 0,
+        targetDemoSpeed: 65,
+        unit: saved.unit || 'kmh',
+        mirrorMode: typeof saved.mirrorMode === 'number' ? saved.mirrorMode : 0,
+        speedLimitKmh: saved.speedLimitKmh || 80,
+        soundEnabled: saved.soundEnabled !== false,
+        brightness: saved.brightness || 100,
+        hudColor: saved.hudColor || '#00ff66',
+        hudGlow: saved.hudGlow || 'rgba(0,255,102,0.55)',
+        tripKm: 0,
+        maxSpeedKmh: 0,
+        headingDeg: 0,
+        startTime: Date.now(),
+        lastTick: Date.now(),
+        lastBeep: 0,
+        gpsWatchId: null,
+        lastCoords: null,
+        wakeLock: null,
+        focusMode: false
+      };
+
+      function savePrefs() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            unit: state.unit,
+            mirrorMode: state.mirrorMode,
+            speedLimitKmh: state.speedLimitKmh,
+            soundEnabled: state.soundEnabled,
+            brightness: state.brightness,
+            hudColor: state.hudColor,
+            hudGlow: state.hudGlow
+          }));
+        } catch (_) {}
+      }
+
+      const $ = (id) => document.getElementById(id);
+      const el = {
+        statusDot: $('statusDot'),
+        statusSub: $('statusSub'),
+        btnGps: $('btnGps'),
+        btnDemo: $('btnDemo'),
+        btnFullHud: $('btnFullHud'),
+        hudScreen: $('hudScreen'),
+        hudContent: $('hudContent'),
+        hudModeBadge: $('hudModeBadge'),
+        hudMirrorBadge: $('hudMirrorBadge'),
+        hudBattery: $('hudBattery'),
+        hudCompassDir: $('hudCompassDir'),
+        hudCompassDeg: $('hudCompassDeg'),
+        hudClock: $('hudClock'),
+        speedArc: $('speedArc'),
+        limitDot: $('limitDot'),
+        overLimitPill: $('overLimitPill'),
+        hudSpeed: $('hudSpeed'),
+        hudUnit: $('hudUnit'),
+        hudLimitVal: $('hudLimitVal'),
+        hudTrip: $('hudTrip'),
+        hudTripUnit: $('hudTripUnit'),
+        hudMax: $('hudMax'),
+        hudMaxUnit: $('hudMaxUnit'),
+        hudTime: $('hudTime'),
+        btnMirror: $('btnMirror'),
+        mirrorLabel: $('mirrorLabel'),
+        btnUnit: $('btnUnit'),
+        unitLabel: $('unitLabel'),
+        btnSound: $('btnSound'),
+        soundLabel: $('soundLabel'),
+        btnReset: $('btnReset'),
+        gpsBox: $('gpsBox'),
+        gpsMsg: $('gpsMsg'),
+        gpsAcc: $('gpsAcc'),
+        gpsAlt: $('gpsAlt'),
+        demoBox: $('demoBox'),
+        btnAutoDrive: $('btnAutoDrive'),
+        demoSlider: $('demoSlider'),
+        demoSliderLabel: $('demoSliderLabel'),
+        limitSlider: $('limitSlider'),
+        limitLabel: $('limitLabel'),
+        brightSlider: $('brightSlider'),
+        brightLabel: $('brightLabel'),
+        btnWake: $('btnWake'),
+        wakeLabel: $('wakeLabel'),
+        swatches: document.querySelectorAll('.swatch')
+      };
+
+      const ARC_LEN = 402;
+      const MAX_GAUGE = 180;
+      let audioCtx = null;
+
+      function beep() {
+        if (!state.soundEnabled) return;
+        const now = Date.now();
+        if (now - state.lastBeep < 1600) return;
+        state.lastBeep = now;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.09, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.19);
+        } catch (_) {}
+      }
+
+      const toDispSpeed = (kmh) => state.unit === 'mph' ? kmh * 0.621371 : kmh;
+      const toDispDist = (km) => state.unit === 'mph' ? km * 0.621371 : km;
+
+      function degToDir(deg) {
+        const d = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+        return d[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
+      }
+
+      function haversineKm(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const r = (x) => (x * Math.PI) / 180;
+        const dLat = r(lat2 - lat1);
+        const dLon = r(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(dLon / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function updateLimitDot() {
+        const ratio = Math.min(1, Math.max(0, state.speedLimitKmh / MAX_GAUGE));
+        const angle = Math.PI * (1 - ratio);
+        el.limitDot.setAttribute('cx', (160 + 128 * Math.cos(angle)).toFixed(1));
+        el.limitDot.setAttribute('cy', (162 - 128 * Math.sin(angle)).toFixed(1));
+      }
+
+      function applyMirrorUI() {
+        el.hudContent.classList.remove('hud-mirror-v', 'hud-mirror-h');
+        el.btnMirror.classList.toggle('on', state.mirrorMode !== 0);
+        if (state.mirrorMode === 0) {
+          el.mirrorLabel.textContent = 'سیدھا (Off)';
+          el.hudMirrorBadge.classList.add('hidden');
+        } else if (state.mirrorMode === 1) {
+          el.hudContent.classList.add('hud-mirror-v');
+          el.mirrorLabel.textContent = 'شیشہ (V-Flip)';
+          el.hudMirrorBadge.textContent = 'MIRROR V';
+          el.hudMirrorBadge.classList.remove('hidden');
+        } else {
+          el.hudContent.classList.add('hud-mirror-h');
+          el.mirrorLabel.textContent = 'افقی (H-Flip)';
+          el.hudMirrorBadge.textContent = 'MIRROR H';
+          el.hudMirrorBadge.classList.remove('hidden');
+        }
+      }
+
+      function applyTheme(isOver) {
+        const c = isOver ? '#ff2e4c' : state.hudColor;
+        const g = isOver ? 'rgba(255,46,76,0.75)' : state.hudGlow;
+        document.documentElement.style.setProperty('--hud-color', c);
+        document.documentElement.style.setProperty('--hud-glow', g);
+        el.hudScreen.style.filter = `brightness(${state.brightness / 100})`;
+      }
+
+      function render() {
+        const speed = Math.round(toDispSpeed(state.speedKmh));
+        const maxSpd = Math.round(toDispSpeed(state.maxSpeedKmh));
+        const limit = Math.round(toDispSpeed(state.speedLimitKmh));
+        const trip = toDispDist(state.tripKm);
+        const isOver = state.speedKmh > state.speedLimitKmh && state.speedKmh > 2;
+
+        el.hudSpeed.textContent = speed;
+        el.hudUnit.textContent = state.unit === 'mph' ? 'MPH' : 'KM/H';
+        el.hudLimitVal.textContent = limit;
+        el.hudTrip.textContent = trip.toFixed(2);
+        el.hudTripUnit.textContent = state.unit === 'mph' ? 'mi' : 'km';
+        el.hudMax.textContent = maxSpd;
+        el.hudMaxUnit.textContent = state.unit === 'mph' ? 'mph' : 'km/h';
+
+        const ratio = Math.min(1, Math.max(0, state.speedKmh / MAX_GAUGE));
+        el.speedArc.style.strokeDashoffset = (ARC_LEN * (1 - ratio)).toFixed(1);
+
+        el.overLimitPill.classList.toggle('show', isOver);
+        if (isOver) beep();
+        applyTheme(isOver);
+
+        const deg = Math.round(((state.headingDeg % 360) + 360) % 360);
+        el.hudCompassDir.textContent = degToDir(deg);
+        el.hudCompassDeg.textContent = `${deg}°`;
+
+        el.hudClock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+        const sec = Math.floor((Date.now() - state.startTime) / 1000);
+        el.hudTime.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+
+        const uLbl = state.unit === 'mph' ? 'mph' : 'km/h';
+        el.limitLabel.textContent = `${limit} ${uLbl}`;
+        el.demoSliderLabel.textContent = `${Math.round(toDispSpeed(Number(el.demoSlider.value)))} ${uLbl}`;
+      }
+
+      let simPhase = 0;
+      function loop() {
+        const now = Date.now();
+        const dt = Math.min(1, (now - state.lastTick) / 1000);
+        state.lastTick = now;
+
+        if (state.mode === 'demo') {
+          if (state.autoDrive) {
+            simPhase += dt * 0.45;
+            const target = 62 + Math.sin(simPhase) * 28 + Math.sin(simPhase * 2.3) * 10;
+            state.speedKmh += (Math.max(0, target) - state.speedKmh) * Math.min(1, dt * 3.5);
+            el.demoSlider.value = Math.round(state.speedKmh);
+            state.headingDeg = (state.headingDeg + dt * 7) % 360;
+          } else {
+            state.speedKmh += (state.targetDemoSpeed - state.speedKmh) * Math.min(1, dt * 6);
+          }
+          if (state.speedKmh > 0.5) state.tripKm += (state.speedKmh / 3600) * dt;
+          if (state.speedKmh > state.maxSpeedKmh) state.maxSpeedKmh = state.speedKmh;
+        }
+
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      function startGps() {
+        if (!('geolocation' in navigator)) {
+          el.statusDot.className = 'dot err';
+          el.gpsMsg.textContent = 'اس براؤزر میں GPS سپورٹ نہیں ہے۔ Demo موڈ چیک کریں۔';
+          return;
+        }
+        el.statusDot.className = 'dot warn';
+        el.gpsMsg.textContent = 'موبائل GPS سگنل تلاش کیا جا رہا ہے... (کھلی جگہ پر فوراً کنیکٹ ہوگا)';
+        state.lastCoords = null;
+
+        state.gpsWatchId = navigator.geolocation.watchPosition(
+          (pos) => {
+            const { speed, heading, accuracy, altitude, latitude, longitude } = pos.coords;
+            const kmh = (typeof speed === 'number' && speed >= 0) ? speed * 3.6 : 0;
+            state.speedKmh = kmh < 1.2 ? 0 : kmh;
+            if (state.speedKmh > state.maxSpeedKmh) state.maxSpeedKmh = state.speedKmh;
+            if (typeof heading === 'number' && !isNaN(heading)) state.headingDeg = heading;
+            if (state.lastCoords && accuracy < 50) {
+              const dist = haversineKm(state.lastCoords.lat, state.lastCoords.lon, latitude, longitude);
+              if (dist > 0.004 && dist < 1) state.tripKm += dist;
+            }
+            state.lastCoords = { lat: latitude, lon: longitude };
+            el.gpsAcc.textContent = accuracy ? Math.round(accuracy) : '--';
+            el.gpsAlt.textContent = altitude !== null ? Math.round(altitude) : '--';
+            el.statusDot.className = 'dot';
+            el.gpsMsg.textContent = 'GPS کنیکٹ ہو گیا — لائیو رفتار فعال ہے';
+          },
+          (err) => {
+            el.statusDot.className = 'dot warn';
+            if (err.code === 1) {
+              el.gpsMsg.textContent = 'لوکیشن کی اجازت نہیں ملی۔ براؤزر میں Location Allow کریں یا Demo موڈ دبائیں۔';
+            } else {
+              el.gpsMsg.textContent = 'GPS سگنل کمزور ہے — باہر کھلی جگہ ٹرائی کریں یا Demo موڈ چیک کریں۔';
+            }
+          },
+          { enableHighAccuracy: true, maximumAge: 500, timeout: 12000 }
+        );
+      }
+
+      function stopGps() {
+        if (state.gpsWatchId !== null) {
+          navigator.geolocation.clearWatch(state.gpsWatchId);
+          state.gpsWatchId = null;
+        }
+      }
+
+      function setMode(m) {
+        state.mode = m;
+        el.btnGps.classList.toggle('active', m === 'gps');
+        el.btnDemo.classList.toggle('active', m === 'demo');
+        el.gpsBox.classList.toggle('hidden', m !== 'gps');
+        el.demoBox.classList.toggle('hidden', m !== 'demo');
+        el.hudModeBadge.textContent = m === 'gps' ? 'GPS LIVE' : 'DEMO';
+        if (m === 'gps') {
+          el.statusSub.textContent = 'لائیو GPS موڈ — گاڑی کے لیے تیار';
+          state.speedKmh = 0;
+          startGps();
+        } else {
+          stopGps();
+          el.statusDot.className = 'dot';
+          el.statusSub.textContent = 'ڈیمو موڈ فعال ہے — سلائیڈر سے ٹیسٹ کریں';
+        }
+      }
+
+      async function requestWakeLock(silent) {
+        if (!('wakeLock' in navigator)) {
+          if (!silent) el.wakeLabel.textContent = 'N/A';
+          return;
+        }
+        try {
+          state.wakeLock = await navigator.wakeLock.request('screen');
+          el.wakeLabel.textContent = 'ON';
+          el.btnWake.classList.add('active');
+          state.wakeLock.addEventListener('release', () => {
+            state.wakeLock = null;
+            el.wakeLabel.textContent = 'OFF';
+            el.btnWake.classList.remove('active');
+          });
+        } catch (_) {
+          if (!silent) el.wakeLabel.textContent = 'OFF';
+        }
+      }
+
+      async function toggleWakeLock() {
+        if (state.wakeLock) {
+          await state.wakeLock.release();
+          state.wakeLock = null;
+          el.wakeLabel.textContent = 'OFF';
+          el.btnWake.classList.remove('active');
+        } else {
+          await requestWakeLock(false);
+        }
+      }
+
+      function setFocusMode(on) {
+        state.focusMode = on;
+        document.body.classList.toggle('focus-mode', on);
+        if (on) {
+          requestWakeLock(true);
+          if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(() => {});
+          }
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      // Events
+      el.btnGps.addEventListener('click', () => setMode('gps'));
+      el.btnDemo.addEventListener('click', () => setMode('demo'));
+      el.btnFullHud.addEventListener('click', () => setFocusMode(true));
+      el.hudScreen.addEventListener('click', () => { if (state.focusMode) setFocusMode(false); });
+
+      el.btnMirror.addEventListener('click', () => {
+        state.mirrorMode = (state.mirrorMode + 1) % 3;
+        applyMirrorUI();
+        savePrefs();
+      });
+
+      el.btnUnit.addEventListener('click', () => {
+        state.unit = state.unit === 'kmh' ? 'mph' : 'kmh';
+        el.unitLabel.textContent = state.unit === 'mph' ? 'MPH' : 'KM/H';
+        savePrefs();
+      });
+
+      el.btnSound.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        el.soundLabel.textContent = state.soundEnabled ? 'ON' : 'MUTED';
+        el.btnSound.classList.toggle('on', state.soundEnabled);
+        savePrefs();
+      });
+
+      el.btnReset.addEventListener('click', () => {
+        state.tripKm = 0;
+        state.maxSpeedKmh = state.speedKmh;
+        state.startTime = Date.now();
+      });
+
+      el.btnAutoDrive.addEventListener('click', () => {
+        state.autoDrive = !state.autoDrive;
+        el.btnAutoDrive.textContent = state.autoDrive ? 'Pause Auto-Drive' : 'Start Auto-Drive';
+        el.btnAutoDrive.classList.toggle('active', state.autoDrive);
+        if (!state.autoDrive) state.targetDemoSpeed = Number(el.demoSlider.value);
+      });
+
+      el.demoSlider.addEventListener('input', (e) => {
+        state.autoDrive = false;
+        el.btnAutoDrive.textContent = 'Start Auto-Drive';
+        el.btnAutoDrive.classList.remove('active');
+        state.targetDemoSpeed = Number(e.target.value);
+      });
+
+      el.limitSlider.addEventListener('input', (e) => {
+        state.speedLimitKmh = Number(e.target.value);
+        updateLimitDot();
+        savePrefs();
+      });
+
+      el.brightSlider.addEventListener('input', (e) => {
+        state.brightness = Number(e.target.value);
+        el.brightLabel.textContent = `${state.brightness}%`;
+        savePrefs();
+      });
+
+      el.btnWake.addEventListener('click', toggleWakeLock);
+
+      el.swatches.forEach((btn) => {
+        if (btn.dataset.color === state.hudColor) {
+          el.swatches.forEach(s => s.classList.remove('selected'));
+          btn.classList.add('selected');
+        }
+        btn.addEventListener('click', () => {
+          state.hudColor = btn.dataset.color;
+          state.hudGlow = btn.dataset.glow;
+          el.swatches.forEach(s => s.classList.remove('selected'));
+          btn.classList.add('selected');
+          savePrefs();
+        });
+      });
+
+      // Battery indicator if supported
+      if ('getBattery' in navigator) {
+        navigator.getBattery().then((bat) => {
+          const updateBat = () => {
+            el.hudBattery.textContent = `${Math.round(bat.level * 100)}%${bat.charging ? '⚡' : ''}`;
+            el.hudBattery.classList.remove('hidden');
+          };
+          updateBat();
+          bat.addEventListener('levelchange', updateBat);
+          bat.addEventListener('chargingchange', updateBat);
+        }).catch(() => {});
+      }
+
+      // Re-acquire wake lock when returning to tab in focus mode
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && state.focusMode && !state.wakeLock) {
+          requestWakeLock(true);
+        }
+      });
+
+      // Register Service Worker for Offline PWA
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      // Restore UI from saved prefs
+      el.unitLabel.textContent = state.unit === 'mph' ? 'MPH' : 'KM/H';
+      el.soundLabel.textContent = state.soundEnabled ? 'ON' : 'MUTED';
+      el.btnSound.classList.toggle('on', state.soundEnabled);
+      el.limitSlider.value = state.speedLimitKmh;
+      el.brightSlider.value = state.brightness;
+      el.brightLabel.textContent = `${state.brightness}%`;
+      applyMirrorUI();
+      updateLimitDot();
+      setMode('gps');
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

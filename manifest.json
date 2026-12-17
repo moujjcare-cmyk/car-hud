@@ -1,0 +1,19 @@
+{
+  "name": "Car HUD Speedometer",
+  "short_name": "Car HUD",
+  "description": "Live GPS Head-Up Display (HUD) with Windshield Mirror Mode for Cars",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
