@@ -1,4 +1,4 @@
-const CACHE_NAME = 'car-hud-v1';
+const CACHE_NAME = 'car-hud-v2';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {

@@ -283,12 +283,17 @@
     .focus-hint {
       display: none;
       position: absolute;
-      bottom: 8px;
-      right: 12px;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
       font-size: 11px;
-      color: rgba(255, 255, 255, 0.3);
+      color: rgba(255, 255, 255, 0.45);
       font-family: ui-monospace, monospace;
       pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+    .focus-hint.fade-out {
+      opacity: 0;
     }
 
     /* Controls Panel */
@@ -942,10 +947,18 @@
         }
       }
 
+      let hintTimer = null;
+      const focusHintEl = document.querySelector('.focus-hint');
+
       function setFocusMode(on) {
         state.focusMode = on;
         document.body.classList.toggle('focus-mode', on);
+        if (hintTimer) clearTimeout(hintTimer);
+        if (focusHintEl) focusHintEl.classList.remove('fade-out');
         if (on) {
+          hintTimer = setTimeout(() => {
+            if (focusHintEl) focusHintEl.classList.add('fade-out');
+          }, 3000);
           requestWakeLock(true);
           if (document.documentElement.requestFullscreen) {
             document.documentElement.requestFullscreen().catch(() => {});
