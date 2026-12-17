@@ -451,6 +451,33 @@
         font-size: 120px;
       }
     }
+
+    /* Forced CSS Landscape Rotation Fallback (works even when phone lies flat) */
+    body.focus-mode.css-rot-90 .hud-screen,
+    body.focus-mode.css-rot-270 .hud-screen {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 100dvh;
+      height: 100dvw;
+      min-height: 0;
+      padding: 14px 28px;
+      transform-origin: center center;
+    }
+    body.focus-mode.css-rot-90 .hud-screen {
+      transform: translate(-50%, -50%) rotate(90deg);
+    }
+    body.focus-mode.css-rot-270 .hud-screen {
+      transform: translate(-50%, -50%) rotate(-90deg);
+    }
+    body.focus-mode.css-rot-90 .hud-arc-svg,
+    body.focus-mode.css-rot-270 .hud-arc-svg {
+      max-width: 280px;
+    }
+    body.focus-mode.css-rot-90 .hud-speed,
+    body.focus-mode.css-rot-270 .hud-speed {
+      font-size: 116px;
+    }
   </style>
 </head>
 <body>
@@ -538,6 +565,10 @@
           <span class="tile-title">HUD Mirror</span>
           <span id="mirrorLabel" class="tile-sub urdu">سیدھا (Off)</span>
         </button>
+        <button id="btnRotate" class="tile-btn on">
+          <span class="tile-title">HUD Rotate</span>
+          <span id="rotateLabel" class="tile-sub urdu">آڑا لاک (دائیں)</span>
+        </button>
         <button id="btnUnit" class="tile-btn">
           <span class="tile-title">Unit</span>
           <span id="unitLabel" class="tile-sub">KM/H</span>
@@ -546,9 +577,14 @@
           <span class="tile-title">Alert Beep</span>
           <span id="soundLabel" class="tile-sub">ON</span>
         </button>
-        <button id="btnReset" class="tile-btn">
-          <span class="tile-title">Reset Trip</span>
-          <span class="tile-sub urdu">صفر کریں</span>
+      </div>
+
+      <div class="row-between" style="gap:8px">
+        <button id="btnFullHudBig" class="btn active" style="flex:1; justify-content:center; padding:10px 12px; font-size:13px">
+          Full HUD <span class="urdu">(آڑا لاک فل اسکرین)</span>
+        </button>
+        <button id="btnReset" class="btn" style="padding:10px 14px">
+          Reset Trip
         </button>
       </div>
 
@@ -634,6 +670,7 @@
         targetDemoSpeed: 65,
         unit: saved.unit || 'kmh',
         mirrorMode: typeof saved.mirrorMode === 'number' ? saved.mirrorMode : 0,
+        rotateMode: saved.rotateMode || 'landscape-primary', // 'landscape-primary' | 'landscape-secondary' | 'portrait' | 'auto'
         speedLimitKmh: saved.speedLimitKmh || 80,
         soundEnabled: saved.soundEnabled !== false,
         brightness: saved.brightness || 100,
@@ -656,6 +693,7 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
             unit: state.unit,
             mirrorMode: state.mirrorMode,
+            rotateMode: state.rotateMode,
             speedLimitKmh: state.speedLimitKmh,
             soundEnabled: state.soundEnabled,
             brightness: state.brightness,
@@ -672,6 +710,7 @@
         btnGps: $('btnGps'),
         btnDemo: $('btnDemo'),
         btnFullHud: $('btnFullHud'),
+        btnFullHudBig: $('btnFullHudBig'),
         hudScreen: $('hudScreen'),
         hudContent: $('hudContent'),
         hudModeBadge: $('hudModeBadge'),
@@ -693,6 +732,8 @@
         hudTime: $('hudTime'),
         btnMirror: $('btnMirror'),
         mirrorLabel: $('mirrorLabel'),
+        btnRotate: $('btnRotate'),
+        rotateLabel: $('rotateLabel'),
         btnUnit: $('btnUnit'),
         unitLabel: $('unitLabel'),
         btnSound: $('btnSound'),
@@ -950,33 +991,106 @@
       let hintTimer = null;
       const focusHintEl = document.querySelector('.focus-hint');
 
-      function setFocusMode(on) {
+      const ROTATE_MODES = [
+        { id: 'landscape-primary', label: 'آڑا لاک (دائیں)', on: true },
+        { id: 'landscape-secondary', label: 'آڑا لاک (بائیں)', on: true },
+        { id: 'portrait', label: 'کھڑا (Portrait)', on: false },
+        { id: 'auto', label: 'آٹو (Auto)', on: false }
+      ];
+
+      function applyRotateUI() {
+        const current = ROTATE_MODES.find(r => r.id === state.rotateMode) || ROTATE_MODES[0];
+        el.rotateLabel.textContent = current.label;
+        el.btnRotate.classList.toggle('on', current.on);
+      }
+
+      async function applyFocusOrientation() {
+        document.body.classList.remove('css-rot-90', 'css-rot-270');
+        if (state.rotateMode === 'auto') return;
+
+        let nativeLocked = false;
+        if (screen.orientation && screen.orientation.lock) {
+          try {
+            await screen.orientation.lock(state.rotateMode);
+            nativeLocked = true;
+          } catch (_) {
+            // Try generic 'landscape' if primary/secondary rejected
+            if (state.rotateMode.startsWith('landscape')) {
+              try {
+                await screen.orientation.lock('landscape');
+                nativeLocked = true;
+              } catch (__) {}
+            }
+          }
+        }
+
+        // CSS fallback if OS orientation lock wasn't supported or phone is still portrait
+        if (!nativeLocked && state.rotateMode.startsWith('landscape')) {
+          setTimeout(() => {
+            if (state.focusMode && window.innerHeight > window.innerWidth) {
+              document.body.classList.add(
+                state.rotateMode === 'landscape-secondary' ? 'css-rot-270' : 'css-rot-90'
+              );
+            }
+          }, 120);
+        }
+      }
+
+      async function setFocusMode(on) {
         state.focusMode = on;
         document.body.classList.toggle('focus-mode', on);
         if (hintTimer) clearTimeout(hintTimer);
         if (focusHintEl) focusHintEl.classList.remove('fade-out');
+
         if (on) {
           hintTimer = setTimeout(() => {
             if (focusHintEl) focusHintEl.classList.add('fade-out');
           }, 3000);
           requestWakeLock(true);
           if (document.documentElement.requestFullscreen) {
-            document.documentElement.requestFullscreen().catch(() => {});
+            try {
+              await document.documentElement.requestFullscreen();
+            } catch (_) {}
           }
-        } else if (document.fullscreenElement && document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
+          await applyFocusOrientation();
+        } else {
+          document.body.classList.remove('css-rot-90', 'css-rot-270');
+          if (screen.orientation && screen.orientation.unlock) {
+            try { screen.orientation.unlock(); } catch (_) {}
+          }
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          }
         }
       }
+
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement && state.focusMode) {
+          state.focusMode = false;
+          document.body.classList.remove('focus-mode', 'css-rot-90', 'css-rot-270');
+          if (screen.orientation && screen.orientation.unlock) {
+            try { screen.orientation.unlock(); } catch (_) {}
+          }
+        }
+      });
 
       // Events
       el.btnGps.addEventListener('click', () => setMode('gps'));
       el.btnDemo.addEventListener('click', () => setMode('demo'));
       el.btnFullHud.addEventListener('click', () => setFocusMode(true));
+      el.btnFullHudBig.addEventListener('click', () => setFocusMode(true));
       el.hudScreen.addEventListener('click', () => { if (state.focusMode) setFocusMode(false); });
 
       el.btnMirror.addEventListener('click', () => {
         state.mirrorMode = (state.mirrorMode + 1) % 3;
         applyMirrorUI();
+        savePrefs();
+      });
+
+      el.btnRotate.addEventListener('click', () => {
+        const idx = ROTATE_MODES.findIndex(r => r.id === state.rotateMode);
+        state.rotateMode = ROTATE_MODES[(idx + 1) % ROTATE_MODES.length].id;
+        applyRotateUI();
         savePrefs();
       });
 
@@ -1074,6 +1188,7 @@
       el.brightSlider.value = state.brightness;
       el.brightLabel.textContent = `${state.brightness}%`;
       applyMirrorUI();
+      applyRotateUI();
       updateLimitDot();
       setMode('gps');
       requestAnimationFrame(loop);
