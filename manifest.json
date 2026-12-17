@@ -1,6 +1,6 @@
 {
-  "name": "Car HUD Speedometer",
-  "short_name": "Car HUD",
+  "name": "Car HUD Pro — Speedometer & Nav",
+  "short_name": "Car HUD Pro",
   "description": "Live GPS Head-Up Display (HUD) with Windshield Mirror Mode for Cars",
   "start_url": "./",
   "scope": "./",

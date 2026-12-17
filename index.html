@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Car HUD" />
+  <meta name="apple-mobile-web-app-title" content="Car HUD Pro" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <title>Car HUD — Live GPS Head-Up Display</title>
+  <title>Car HUD Pro — GPS Speedometer & Navigation</title>
   <style>
     :root {
       --hud-color: #00ff66;
@@ -19,7 +19,6 @@
       --panel-border: #232733;
       --text-main: #f3f4f6;
       --text-muted: #9ca3af;
-      --accent: #00ff66;
     }
 
     * {
@@ -43,16 +42,16 @@
     }
 
     .app {
-      max-width: 860px;
+      max-width: 880px;
       margin: 0 auto;
-      padding: env(safe-area-inset-top, 10px) 12px env(safe-area-inset-bottom, 14px);
+      padding: env(safe-area-inset-top, 10px) 12px env(safe-area-inset-bottom, 16px);
       display: flex;
       flex-direction: column;
       gap: 12px;
       min-height: 100dvh;
     }
 
-    /* Top Header */
+    /* Header */
     .top-bar {
       display: flex;
       flex-wrap: wrap;
@@ -82,8 +81,21 @@
 
     .brand-title {
       font-size: 15px;
-      font-weight: 700;
+      font-weight: 800;
       letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pro-pill {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--hud-color);
+      color: #000000;
+      font-weight: 800;
+      letter-spacing: 0.06em;
     }
 
     .brand-sub {
@@ -103,13 +115,14 @@
       border: 1px solid var(--panel-border);
       background: var(--panel-card);
       color: var(--text-main);
-      padding: 7px 12px;
+      padding: 7px 11px;
       border-radius: 10px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 5px;
       transition: opacity 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
     }
@@ -127,7 +140,7 @@
       color: var(--hud-color);
       border: 1px solid #1a1d24;
       border-radius: 20px;
-      padding: 18px 20px;
+      padding: 16px 18px;
       min-height: 360px;
       display: flex;
       flex-direction: column;
@@ -144,7 +157,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       transition: transform 0.2s ease;
     }
 
@@ -156,19 +169,21 @@
       align-items: center;
       justify-content: space-between;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 13px;
-      letter-spacing: 0.05em;
+      font-size: 12px;
+      letter-spacing: 0.04em;
       opacity: 0.92;
+      gap: 8px;
     }
 
     .hud-badges, .hud-right-meta {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .hud-badge {
-      padding: 2px 8px;
+      padding: 2px 7px;
       border: 1px solid currentColor;
       border-radius: 6px;
       font-size: 11px;
@@ -176,18 +191,85 @@
       text-transform: uppercase;
     }
 
+    /* HUD Main Body (Splits nicely when Navigation is active) */
+    .hud-main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    /* Turn-by-Turn Navigation Panel inside HUD */
+    .hud-nav-panel {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border: 1px solid currentColor;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      min-width: 210px;
+      max-width: 320px;
+    }
+    .hud-nav-panel.active {
+      display: flex;
+    }
+
+    .nav-arrow-box {
+      width: 56px;
+      height: 56px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 0 8px var(--hud-glow));
+    }
+
+    .nav-text-box {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .nav-dist {
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 14px var(--hud-glow);
+    }
+
+    .nav-street {
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0.92;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .nav-eta {
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      opacity: 0.72;
+      margin-top: 3px;
+    }
+
+    /* Speedometer Center */
     .hud-center {
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      margin: 4px 0;
     }
 
     .hud-arc-svg {
       width: 100%;
-      max-width: 360px;
+      max-width: 330px;
       height: auto;
       overflow: visible;
       filter: drop-shadow(0 0 8px var(--hud-glow));
@@ -200,17 +282,17 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-end;
-      padding-bottom: 10px;
+      padding-bottom: 8px;
     }
 
     .over-limit-pill {
       display: none;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
       padding: 2px 10px;
       border-radius: 6px;
       background: #ff2e4c;
       color: #ffffff;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
       letter-spacing: 0.12em;
       text-transform: uppercase;
@@ -220,11 +302,11 @@
 
     @keyframes blink {
       0%, 100% { opacity: 1; }
-      50% { opacity: 0.3; }
+      50% { opacity: 0.25; }
     }
 
     .hud-speed {
-      font-size: clamp(78px, 21vw, 136px);
+      font-size: clamp(74px, 20vw, 128px);
       font-weight: 900;
       line-height: 0.9;
       letter-spacing: -0.04em;
@@ -241,7 +323,7 @@
     }
 
     .hud-unit {
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 800;
       letter-spacing: 0.14em;
       opacity: 0.9;
@@ -252,31 +334,92 @@
       opacity: 0.72;
     }
 
+    /* Sport / Jet Horizontal Bar */
+    .sport-bar-wrap {
+      display: none;
+      width: 100%;
+      max-width: 340px;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .sport-bar-track {
+      width: 100%;
+      height: 14px;
+      border: 1px solid currentColor;
+      border-radius: 4px;
+      padding: 2px;
+      display: flex;
+      gap: 2px;
+    }
+    .sport-seg {
+      flex: 1;
+      height: 100%;
+      background: currentColor;
+      opacity: 0.14;
+      border-radius: 1px;
+      transition: opacity 0.1s linear;
+    }
+    .sport-seg.lit { opacity: 1; box-shadow: 0 0 8px var(--hud-glow); }
+
+    .gforce-strip {
+      display: flex;
+      justify-content: space-between;
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      opacity: 0.8;
+    }
+
+    /* Layout Styles */
+    .hud-screen.style-minimal .hud-arc-svg,
+    .hud-screen.style-minimal .hud-bottom {
+      display: none;
+    }
+    .hud-screen.style-minimal .hud-speed-overlay {
+      position: static;
+      padding: 12px 0;
+    }
+    .hud-screen.style-minimal .hud-speed {
+      font-size: clamp(106px, 28vw, 176px);
+    }
+
+    .hud-screen.style-sport .hud-arc-svg {
+      display: none;
+    }
+    .hud-screen.style-sport .hud-speed-overlay {
+      position: static;
+      padding: 4px 0;
+    }
+    .hud-screen.style-sport .sport-bar-wrap {
+      display: flex;
+    }
+
+    /* Bottom Telemetry Bar */
     .hud-bottom {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      padding-top: 12px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding-top: 10px;
       border-top: 1px solid rgba(255, 255, 255, 0.14);
       text-align: center;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
     .stat-label {
-      font-size: 11px;
+      font-size: 10px;
       opacity: 0.65;
       letter-spacing: 0.08em;
     }
 
     .stat-val {
-      font-size: 18px;
+      font-size: 16px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       margin-top: 2px;
     }
 
     .stat-unit {
-      font-size: 11px;
+      font-size: 10px;
       opacity: 0.75;
     }
 
@@ -292,11 +435,9 @@
       pointer-events: none;
       transition: opacity 0.6s ease;
     }
-    .focus-hint.fade-out {
-      opacity: 0;
-    }
+    .focus-hint.fade-out { opacity: 0; }
 
-    /* Controls Panel */
+    /* Controls Panel & Tabs */
     .controls {
       background: var(--panel-bg);
       border: 1px solid var(--panel-border);
@@ -304,7 +445,43 @@
       padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
+    }
+
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--panel-card);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--panel-border);
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 4px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--hud-color);
+      color: #000000;
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tab-pane.active {
+      display: flex;
     }
 
     .quick-grid {
@@ -312,8 +489,7 @@
       grid-template-columns: repeat(4, 1fr);
       gap: 8px;
     }
-
-    @media (max-width: 500px) {
+    @media (max-width: 520px) {
       .quick-grid { grid-template-columns: repeat(2, 1fr); }
     }
 
@@ -322,7 +498,7 @@
       background: var(--panel-card);
       border: 1px solid var(--panel-border);
       border-radius: 12px;
-      padding: 10px 8px;
+      padding: 9px 8px;
       color: var(--text-main);
       cursor: pointer;
       display: flex;
@@ -357,17 +533,13 @@
     .sliders-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 10px;
     }
     @media (max-width: 560px) {
       .sliders-grid { grid-template-columns: 1fr; }
     }
 
-    .slider-label {
-      font-size: 12px;
-      font-weight: 600;
-    }
-
+    .slider-label { font-size: 12px; font-weight: 600; }
     .slider-val {
       font-size: 12px;
       font-family: ui-monospace, monospace;
@@ -379,6 +551,52 @@
       width: 100%;
       accent-color: var(--hud-color);
       cursor: pointer;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .text-input {
+      flex: 1;
+      min-width: 0;
+      background: #0a0b0e;
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: var(--text-main);
+      font-size: 13px;
+      outline: none;
+    }
+    .text-input:focus { border-color: var(--hud-color); }
+
+    .search-results {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .result-item {
+      text-align: left;
+      background: #0a0b0e;
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      color: var(--text-main);
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .result-item:hover { border-color: var(--hud-color); }
+
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
     .swatches {
@@ -403,15 +621,24 @@
       transform: scale(1.12);
     }
 
-    .tip-box {
-      background: var(--panel-card);
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      background: #0a0b0e;
       border: 1px solid var(--panel-border);
-      border-radius: 12px;
-      padding: 10px 12px;
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       font-size: 12px;
-      line-height: 1.7;
-      color: var(--text-muted);
-      text-align: right;
+      font-family: ui-monospace, monospace;
     }
 
     .hidden { display: none !important; }
@@ -431,28 +658,25 @@
       min-height: 100dvh;
       border: none;
       border-radius: 0;
-      padding: env(safe-area-inset-top, 16px) 24px env(safe-area-inset-bottom, 16px);
+      padding: env(safe-area-inset-top, 14px) 24px env(safe-area-inset-bottom, 14px);
     }
 
     body.focus-mode .hud-speed {
-      font-size: clamp(110px, 28vw, 210px);
+      font-size: clamp(104px, 24vw, 195px);
     }
 
     body.focus-mode .focus-hint {
       display: block;
     }
 
-    /* Landscape Optimization for Car Dashboard */
+    /* Landscape Optimization */
     @media (orientation: landscape) and (max-height: 520px) {
-      body.focus-mode .hud-arc-svg {
-        max-width: 300px;
-      }
-      body.focus-mode .hud-speed {
-        font-size: 120px;
-      }
+      body.focus-mode .hud-arc-svg { max-width: 260px; }
+      body.focus-mode .hud-speed { font-size: 112px; }
+      body.focus-mode .hud-screen.style-minimal .hud-speed { font-size: 156px; }
     }
 
-    /* Forced CSS Landscape Rotation Fallback (works even when phone lies flat) */
+    /* Forced CSS Landscape Rotation Fallback */
     body.focus-mode.css-rot-90 .hud-screen,
     body.focus-mode.css-rot-270 .hud-screen {
       position: fixed;
@@ -461,23 +685,15 @@
       width: 100dvh;
       height: 100dvw;
       min-height: 0;
-      padding: 14px 28px;
+      padding: 12px 24px;
       transform-origin: center center;
     }
-    body.focus-mode.css-rot-90 .hud-screen {
-      transform: translate(-50%, -50%) rotate(90deg);
-    }
-    body.focus-mode.css-rot-270 .hud-screen {
-      transform: translate(-50%, -50%) rotate(-90deg);
-    }
+    body.focus-mode.css-rot-90 .hud-screen { transform: translate(-50%, -50%) rotate(90deg); }
+    body.focus-mode.css-rot-270 .hud-screen { transform: translate(-50%, -50%) rotate(-90deg); }
     body.focus-mode.css-rot-90 .hud-arc-svg,
-    body.focus-mode.css-rot-270 .hud-arc-svg {
-      max-width: 280px;
-    }
+    body.focus-mode.css-rot-270 .hud-arc-svg { max-width: 250px; }
     body.focus-mode.css-rot-90 .hud-speed,
-    body.focus-mode.css-rot-270 .hud-speed {
-      font-size: 116px;
-    }
+    body.focus-mode.css-rot-270 .hud-speed { font-size: 108px; }
   </style>
 </head>
 <body>
@@ -488,25 +704,27 @@
       <div class="brand">
         <div class="dot" id="statusDot"></div>
         <div>
-          <div class="brand-title">Car HUD Speedometer</div>
-          <div class="brand-sub urdu" id="statusSub">لائیو GPS موڈ — گاڑی کے لیے تیار</div>
+          <div class="brand-title">Car HUD <span class="pro-pill">PRO</span></div>
+          <div class="brand-sub urdu" id="statusSub">لائیو GPS موڈ — نیویگیشن اور HUD تیار</div>
         </div>
       </div>
       <div class="top-actions">
-        <button id="btnGps" class="btn active">GPS Live</button>
+        <button id="btnGps" class="btn active">GPS</button>
         <button id="btnDemo" class="btn">Demo</button>
-        <button id="btnFullHud" class="btn">Full HUD</button>
+        <button id="btnFullHud" class="btn active">Full HUD</button>
       </div>
     </header>
 
-    <!-- Pure Black HUD Display -->
+    <!-- Pure OLED Black HUD Display -->
     <section id="hudScreen" class="hud-screen" title="Tap in Full HUD mode to show controls">
       <div id="hudContent" class="hud-content">
 
+        <!-- Top Telemetry Strip -->
         <div class="hud-top">
           <div class="hud-badges">
             <span id="hudModeBadge" class="hud-badge">GPS LIVE</span>
             <span id="hudMirrorBadge" class="hud-badge hidden">MIRROR V</span>
+            <span id="hudAreaBadge" class="hidden" style="opacity:0.8"></span>
           </div>
           <div class="hud-right-meta">
             <span id="hudBattery" class="hidden"></span>
@@ -515,33 +733,63 @@
           </div>
         </div>
 
-        <div class="hud-center">
-          <svg class="hud-arc-svg" viewBox="0 0 320 185" aria-hidden="true">
-            <path d="M 32 162 A 128 128 0 0 1 288 162"
-                  fill="none" stroke="currentColor" stroke-opacity="0.16"
-                  stroke-width="14" stroke-linecap="round" stroke-dasharray="6 8"/>
-            <path id="speedArc" d="M 32 162 A 128 128 0 0 1 288 162"
-                  fill="none" stroke="currentColor" stroke-width="14"
-                  stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402"
-                  style="transition: stroke-dashoffset 0.14s linear;"/>
-            <circle id="limitDot" cx="160" cy="34" r="5" fill="#ff2e4c"/>
-          </svg>
+        <!-- Center Main Area: Turn-by-Turn Nav + Speedometer -->
+        <div class="hud-main">
 
-          <div class="hud-speed-overlay">
-            <div id="overLimitPill" class="over-limit-pill">OVER LIMIT</div>
-            <div id="hudSpeed" class="hud-speed">0</div>
-            <div class="hud-unit-row">
-              <span id="hudUnit" class="hud-unit">KM/H</span>
-              <span style="opacity:0.4">|</span>
-              <span class="hud-limit-tag">LIMIT <span id="hudLimitVal">80</span></span>
+          <!-- Turn-by-Turn HUD Navigation Card (Visible when Route Active) -->
+          <div id="hudNavPanel" class="hud-nav-panel">
+            <div id="navArrowBox" class="nav-arrow-box"></div>
+            <div class="nav-text-box">
+              <div id="navStepDist" class="nav-dist">-- m</div>
+              <div id="navStepStreet" class="nav-street">Route Ready</div>
+              <div id="navEtaLine" class="nav-eta">-- km • -- min</div>
             </div>
           </div>
+
+          <!-- Speedometer -->
+          <div class="hud-center">
+            <svg class="hud-arc-svg" viewBox="0 0 320 185" aria-hidden="true">
+              <path d="M 32 162 A 128 128 0 0 1 288 162"
+                    fill="none" stroke="currentColor" stroke-opacity="0.16"
+                    stroke-width="14" stroke-linecap="round" stroke-dasharray="6 8"/>
+              <path id="speedArc" d="M 32 162 A 128 128 0 0 1 288 162"
+                    fill="none" stroke="currentColor" stroke-width="14"
+                    stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402"
+                    style="transition: stroke-dashoffset 0.14s linear;"/>
+              <circle id="limitDot" cx="160" cy="34" r="5" fill="#ff2e4c"/>
+            </svg>
+
+            <div class="hud-speed-overlay">
+              <div id="overLimitPill" class="over-limit-pill">OVER LIMIT</div>
+              <div id="hudSpeed" class="hud-speed">0</div>
+              <div class="hud-unit-row">
+                <span id="hudUnit" class="hud-unit">KM/H</span>
+                <span style="opacity:0.4">|</span>
+                <span class="hud-limit-tag">LIMIT <span id="hudLimitVal">80</span></span>
+              </div>
+            </div>
+
+            <!-- Sport / Jet Mode Segmented Bar + G-Force -->
+            <div class="sport-bar-wrap">
+              <div id="sportBarTrack" class="sport-bar-track"></div>
+              <div class="gforce-strip">
+                <span>G-FORCE: <strong id="hudGForce">0.00g</strong></span>
+                <span id="hudZeroToHundred">0-100: --.-s</span>
+              </div>
+            </div>
+          </div>
+
         </div>
 
+        <!-- Bottom Trip Computer Bar -->
         <div class="hud-bottom">
           <div>
             <div class="stat-label">TRIP</div>
             <div class="stat-val"><span id="hudTrip">0.00</span> <span id="hudTripUnit" class="stat-unit">km</span></div>
+          </div>
+          <div>
+            <div class="stat-label">AVG</div>
+            <div class="stat-val"><span id="hudAvg">0</span> <span class="stat-unit" id="hudAvgUnit">km/h</span></div>
           </div>
           <div>
             <div class="stat-label">MAX</div>
@@ -557,99 +805,178 @@
       <div class="focus-hint">Tap anywhere to show controls</div>
     </section>
 
-    <!-- Controls -->
+    <!-- Pro Controls Panel -->
     <section class="controls">
 
-      <div class="quick-grid">
-        <button id="btnMirror" class="tile-btn">
-          <span class="tile-title">HUD Mirror</span>
-          <span id="mirrorLabel" class="tile-sub urdu">سیدھا (Off)</span>
-        </button>
-        <button id="btnRotate" class="tile-btn on">
-          <span class="tile-title">HUD Rotate</span>
-          <span id="rotateLabel" class="tile-sub urdu">آڑا لاک (دائیں)</span>
-        </button>
-        <button id="btnUnit" class="tile-btn">
-          <span class="tile-title">Unit</span>
-          <span id="unitLabel" class="tile-sub">KM/H</span>
-        </button>
-        <button id="btnSound" class="tile-btn on">
-          <span class="tile-title">Alert Beep</span>
-          <span id="soundLabel" class="tile-sub">ON</span>
-        </button>
-      </div>
-
+      <!-- Big Primary Full HUD Launch Button -->
       <div class="row-between" style="gap:8px">
-        <button id="btnFullHudBig" class="btn active" style="flex:1; justify-content:center; padding:10px 12px; font-size:13px">
+        <button id="btnFullHudBig" class="btn active" style="flex:1; padding:10px 12px; font-size:13px">
           Full HUD <span class="urdu">(آڑا لاک فل اسکرین)</span>
         </button>
-        <button id="btnReset" class="btn" style="padding:10px 14px">
-          Reset Trip
+        <button id="btnDayNight" class="btn" style="padding:10px 12px">
+          <span id="dayNightLabel" class="urdu">🌙 رات موڈ</span>
         </button>
       </div>
 
-      <!-- GPS Status Box -->
-      <div id="gpsBox" class="sub-box">
-        <div class="row-between">
-          <div>
-            <div class="slider-label">Live GPS Status</div>
-            <div id="gpsMsg" class="tile-sub urdu" style="margin-top:3px">موبائل GPS سگنل تلاش کیا جا رہا ہے...</div>
-          </div>
-          <div class="slider-val" style="color:var(--text-muted); text-align:right">
-            <div>ACC: <span id="gpsAcc">--</span>m</div>
-            <div>ALT: <span id="gpsAlt">--</span>m</div>
-          </div>
-        </div>
+      <!-- Navigation Tabs -->
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="tabDrive">HUD</button>
+        <button class="tab-btn" data-tab="tabNav">راستہ / Nav</button>
+        <button class="tab-btn" data-tab="tabPro">Pro سیٹنگ</button>
+        <button class="tab-btn" data-tab="tabTrips">Trips</button>
       </div>
 
-      <!-- Demo Simulator Box -->
-      <div id="demoBox" class="sub-box hidden">
-        <div class="row-between">
-          <div class="slider-label">Demo Simulator <span class="tile-sub urdu">(ٹیسٹ کرنے کے لیے)</span></div>
-          <button id="btnAutoDrive" class="btn active">Pause Auto-Drive</button>
+      <!-- TAB 1: HUD Quick Controls -->
+      <div id="tabDrive" class="tab-pane active">
+        <div class="quick-grid">
+          <button id="btnMirror" class="tile-btn">
+            <span class="tile-title">HUD Mirror</span>
+            <span id="mirrorLabel" class="tile-sub urdu">سیدھا (Off)</span>
+          </button>
+          <button id="btnRotate" class="tile-btn on">
+            <span class="tile-title">HUD Rotate</span>
+            <span id="rotateLabel" class="tile-sub urdu">آڑا لاک (دائیں)</span>
+          </button>
+          <button id="btnStyle" class="tile-btn">
+            <span class="tile-title">HUD Style</span>
+            <span id="styleLabel" class="tile-sub">Classic Arc</span>
+          </button>
+          <button id="btnAlertMode" class="tile-btn on">
+            <span class="tile-title">Alert</span>
+            <span id="alertModeLabel" class="tile-sub">Voice + Beep</span>
+          </button>
         </div>
-        <div style="display:flex; align-items:center; gap:10px">
-          <span class="slider-val" style="color:var(--text-muted)">0</span>
-          <input id="demoSlider" type="range" min="0" max="180" value="65" />
-          <span id="demoSliderLabel" class="slider-val" style="min-width:62px; text-align:right">65 km/h</span>
-        </div>
-      </div>
 
-      <!-- Speed Limit & Brightness -->
-      <div class="sliders-grid">
+        <!-- GPS Status Box -->
+        <div id="gpsBox" class="sub-box">
+          <div class="row-between">
+            <div>
+              <div class="slider-label">Live GPS Telemetry</div>
+              <div id="gpsMsg" class="tile-sub urdu" style="margin-top:3px">موبائل GPS سگنل تلاش کیا جا رہا ہے...</div>
+            </div>
+            <div class="slider-val" style="color:var(--text-muted); text-align:right">
+              <div>ACC: <span id="gpsAcc">--</span>m</div>
+              <div>ALT: <span id="gpsAlt">--</span>m</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Demo Simulator Box -->
+        <div id="demoBox" class="sub-box hidden">
+          <div class="row-between">
+            <div class="slider-label">Demo Simulator <span class="tile-sub urdu">(ٹیسٹ کرنے کے لیے)</span></div>
+            <button id="btnAutoDrive" class="btn active">Pause Auto-Drive</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px">
+            <span class="slider-val" style="color:var(--text-muted)">0</span>
+            <input id="demoSlider" type="range" min="0" max="180" value="65" />
+            <span id="demoSliderLabel" class="slider-val" style="min-width:62px; text-align:right">65 km/h</span>
+          </div>
+        </div>
+
+        <!-- Pakistan Quick Speed Limit Presets -->
         <div class="sub-box">
           <div class="row-between">
-            <span class="slider-label">Speed Limit Alert</span>
+            <span class="slider-label">Speed Limit <span class="tile-sub urdu">(پاکستان پری سیٹس)</span></span>
             <span id="limitLabel" class="slider-val">80 km/h</span>
+          </div>
+          <div class="preset-chips">
+            <button class="btn limit-chip" data-limit="60">شہر 60</button>
+            <button class="btn limit-chip" data-limit="80">رنگ روڈ 80</button>
+            <button class="btn limit-chip" data-limit="100">ہائی وے 100</button>
+            <button class="btn limit-chip" data-limit="120">موٹروے 120</button>
           </div>
           <input id="limitSlider" type="range" min="30" max="160" step="5" value="80" />
         </div>
+      </div>
+
+      <!-- TAB 2: Turn-by-Turn Navigation -->
+      <div id="tabNav" class="tab-pane">
+        <div class="sub-box">
+          <div class="slider-label urdu" style="text-align:right">منزل تلاش کریں (مثلاً: Liberty Market Lahore یا Faisal Mosque)</div>
+          <div class="input-row">
+            <input id="navSearchInput" class="text-input" type="text" placeholder="Search destination / منزل لکھیں..." />
+            <button id="btnNavSearch" class="btn active">Search</button>
+          </div>
+          <div id="navStatusMsg" class="tile-sub urdu" style="text-align:right">راستہ تلاش کرنے کے لیے منزل کا نام لکھ کر Search دبائیں۔</div>
+          <div id="navResults" class="search-results"></div>
+        </div>
+
+        <div id="activeRouteBox" class="sub-box hidden">
+          <div class="row-between">
+            <div>
+              <div class="slider-label" id="activeDestName">Active Route</div>
+              <div class="tile-sub" id="activeRouteSummary">-- km • -- min</div>
+            </div>
+            <div style="display:flex; gap:6px">
+              <button id="btnNextDemoStep" class="btn hidden">Next Turn (Demo)</button>
+              <button id="btnStopNav" class="btn" style="border-color:#ff2e4c; color:#ff6b81">Stop Nav</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Pro Settings (Calibration, Colors, Brightness, Unit, Wake) -->
+      <div id="tabPro" class="tab-pane">
+        <div class="sliders-grid">
+          <div class="sub-box">
+            <div class="row-between">
+              <span class="slider-label">Speed Calibration <span class="tile-sub urdu">(میٹر میچ)</span></span>
+              <span id="calibLabel" class="slider-val">+0 km/h</span>
+            </div>
+            <input id="calibSlider" type="range" min="-10" max="10" step="1" value="0" />
+          </div>
+
+          <div class="sub-box">
+            <div class="row-between">
+              <span class="slider-label">HUD Brightness</span>
+              <span id="brightLabel" class="slider-val">100%</span>
+            </div>
+            <input id="brightSlider" type="range" min="25" max="100" step="5" value="100" />
+          </div>
+        </div>
+
         <div class="sub-box">
           <div class="row-between">
-            <span class="slider-label">HUD Brightness</span>
-            <span id="brightLabel" class="slider-val">100%</span>
+            <div class="swatches">
+              <span class="tile-sub" style="font-weight:600">Color:</span>
+              <button class="swatch selected" data-color="#00ff66" data-glow="rgba(0,255,102,0.55)" style="background:#00ff66" title="Neon Green"></button>
+              <button class="swatch" data-color="#00e5ff" data-glow="rgba(0,229,255,0.55)" style="background:#00e5ff" title="Cyber Cyan"></button>
+              <button class="swatch" data-color="#ffb300" data-glow="rgba(255,179,0,0.55)" style="background:#ffb300" title="Amber"></button>
+              <button class="swatch" data-color="#ff2e4c" data-glow="rgba(255,46,76,0.55)" style="background:#ff2e4c" title="Red"></button>
+              <button class="swatch" data-color="#ffffff" data-glow="rgba(255,255,255,0.55)" style="background:#ffffff" title="White"></button>
+            </div>
+            <div style="display:flex; gap:6px">
+              <button id="btnUnit" class="btn">Unit: <span id="unitLabel">KM/H</span></button>
+              <button id="btnWake" class="btn">Awake: <span id="wakeLabel">OFF</span></button>
+            </div>
           </div>
-          <input id="brightSlider" type="range" min="25" max="100" step="5" value="100" />
         </div>
       </div>
 
-      <!-- Color Swatches & Wake Lock -->
-      <div class="row-between" style="padding-top:2px">
-        <div class="swatches">
-          <span class="tile-sub" style="font-weight:600">Color:</span>
-          <button class="swatch selected" data-color="#00ff66" data-glow="rgba(0,255,102,0.55)" style="background:#00ff66" title="Neon Green"></button>
-          <button class="swatch" data-color="#00e5ff" data-glow="rgba(0,229,255,0.55)" style="background:#00e5ff" title="Cyber Cyan"></button>
-          <button class="swatch" data-color="#ffb300" data-glow="rgba(255,179,0,0.55)" style="background:#ffb300" title="Amber"></button>
-          <button class="swatch" data-color="#ff2e4c" data-glow="rgba(255,46,76,0.55)" style="background:#ff2e4c" title="Red"></button>
-          <button class="swatch" data-color="#ffffff" data-glow="rgba(255,255,255,0.55)" style="background:#ffffff" title="White"></button>
+      <!-- TAB 4: Trip Computer, 0-100 Timer & History -->
+      <div id="tabTrips" class="tab-pane">
+        <div class="sub-box">
+          <div class="row-between">
+            <div>
+              <div class="slider-label">0–100 km/h Sprint Timer</div>
+              <div id="sprintStatus" class="tile-sub">Ready when speed reaches 0 km/h</div>
+            </div>
+            <div class="slider-val" id="sprintBestLabel" style="font-size:16px">--.-s</div>
+          </div>
+          <div class="row-between" style="padding-top:4px">
+            <button id="btnSaveTrip" class="btn active">Save Current Trip</button>
+            <button id="btnReset" class="btn">Reset Trip</button>
+          </div>
         </div>
 
-        <button id="btnWake" class="btn">Screen Awake: <span id="wakeLabel">OFF</span></button>
-      </div>
-
-      <!-- Urdu Guide -->
-      <div class="tip-box urdu">
-        <strong>گاڑی میں استعمال کا طریقہ:</strong> موبائل کو ڈیش بورڈ پر رکھیں، <strong>HUD Mirror</strong> آن کریں اور <strong>Full HUD</strong> دبا دیں۔ رفتار گاڑی کے فرنٹ شیشے پر بالکل سیدھی نظر آئے گی۔ اسے اپنے موبائل کی ہوم اسکرین پر ایپ کی طرح انسٹال (Add to Home Screen) بھی کر سکتے ہیں — یہ انٹرنیٹ کے بغیر بھی کام کرتی ہے۔
+        <div class="sub-box">
+          <div class="row-between">
+            <span class="slider-label">Saved Trip History <span class="tile-sub urdu">(سفر کا ریکارڈ)</span></span>
+            <button id="btnClearHistory" class="btn" style="padding:4px 8px; font-size:11px">Clear</button>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </div>
       </div>
 
     </section>
@@ -657,35 +984,56 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = 'car_hud_prefs_v1';
+      const STORAGE_KEY = 'car_hud_pro_prefs_v2';
+      const HISTORY_KEY = 'car_hud_pro_trips_v1';
       const saved = (() => {
         try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
         catch (_) { return {}; }
       })();
 
       const state = {
-        mode: 'gps', // Start in live GPS mode for real car usage
+        mode: 'gps',
         autoDrive: true,
+        rawSpeedKmh: 0,
         speedKmh: 0,
         targetDemoSpeed: 65,
+        calibrationKmh: typeof saved.calibrationKmh === 'number' ? saved.calibrationKmh : 0,
         unit: saved.unit || 'kmh',
         mirrorMode: typeof saved.mirrorMode === 'number' ? saved.mirrorMode : 0,
-        rotateMode: saved.rotateMode || 'landscape-primary', // 'landscape-primary' | 'landscape-secondary' | 'portrait' | 'auto'
+        rotateMode: saved.rotateMode || 'landscape-primary',
+        hudStyle: saved.hudStyle || 'classic', // 'classic' | 'minimal' | 'sport'
+        alertMode: saved.alertMode || 'voice', // 'voice' | 'beep' | 'mute'
+        isNightPreset: saved.isNightPreset !== false,
         speedLimitKmh: saved.speedLimitKmh || 80,
-        soundEnabled: saved.soundEnabled !== false,
         brightness: saved.brightness || 100,
         hudColor: saved.hudColor || '#00ff66',
         hudGlow: saved.hudGlow || 'rgba(0,255,102,0.55)',
         tripKm: 0,
         maxSpeedKmh: 0,
         headingDeg: 0,
+        gForce: 0,
         startTime: Date.now(),
         lastTick: Date.now(),
         lastBeep: 0,
+        lastSpeedKmh: 0,
         gpsWatchId: null,
         lastCoords: null,
+        currentPos: null,
         wakeLock: null,
-        focusMode: false
+        focusMode: false,
+        // 0-100 sprint
+        sprintArmed: true,
+        sprintStartMs: null,
+        sprintResultSec: null,
+        // Navigation
+        navActive: false,
+        navDest: null,
+        navSteps: [],
+        navStepIdx: 0,
+        navTotalDistM: 0,
+        navTotalDurS: 0,
+        navSpokenStep: -1,
+        navLastRerouteMs: 0
       };
 
       function savePrefs() {
@@ -694,8 +1042,11 @@
             unit: state.unit,
             mirrorMode: state.mirrorMode,
             rotateMode: state.rotateMode,
+            hudStyle: state.hudStyle,
+            alertMode: state.alertMode,
+            isNightPreset: state.isNightPreset,
+            calibrationKmh: state.calibrationKmh,
             speedLimitKmh: state.speedLimitKmh,
-            soundEnabled: state.soundEnabled,
             brightness: state.brightness,
             hudColor: state.hudColor,
             hudGlow: state.hudGlow
@@ -711,22 +1062,35 @@
         btnDemo: $('btnDemo'),
         btnFullHud: $('btnFullHud'),
         btnFullHudBig: $('btnFullHudBig'),
+        btnDayNight: $('btnDayNight'),
+        dayNightLabel: $('dayNightLabel'),
         hudScreen: $('hudScreen'),
         hudContent: $('hudContent'),
         hudModeBadge: $('hudModeBadge'),
         hudMirrorBadge: $('hudMirrorBadge'),
+        hudAreaBadge: $('hudAreaBadge'),
         hudBattery: $('hudBattery'),
         hudCompassDir: $('hudCompassDir'),
         hudCompassDeg: $('hudCompassDeg'),
         hudClock: $('hudClock'),
+        hudNavPanel: $('hudNavPanel'),
+        navArrowBox: $('navArrowBox'),
+        navStepDist: $('navStepDist'),
+        navStepStreet: $('navStepStreet'),
+        navEtaLine: $('navEtaLine'),
         speedArc: $('speedArc'),
         limitDot: $('limitDot'),
         overLimitPill: $('overLimitPill'),
         hudSpeed: $('hudSpeed'),
         hudUnit: $('hudUnit'),
         hudLimitVal: $('hudLimitVal'),
+        sportBarTrack: $('sportBarTrack'),
+        hudGForce: $('hudGForce'),
+        hudZeroToHundred: $('hudZeroToHundred'),
         hudTrip: $('hudTrip'),
         hudTripUnit: $('hudTripUnit'),
+        hudAvg: $('hudAvg'),
+        hudAvgUnit: $('hudAvgUnit'),
         hudMax: $('hudMax'),
         hudMaxUnit: $('hudMaxUnit'),
         hudTime: $('hudTime'),
@@ -734,11 +1098,10 @@
         mirrorLabel: $('mirrorLabel'),
         btnRotate: $('btnRotate'),
         rotateLabel: $('rotateLabel'),
-        btnUnit: $('btnUnit'),
-        unitLabel: $('unitLabel'),
-        btnSound: $('btnSound'),
-        soundLabel: $('soundLabel'),
-        btnReset: $('btnReset'),
+        btnStyle: $('btnStyle'),
+        styleLabel: $('styleLabel'),
+        btnAlertMode: $('btnAlertMode'),
+        alertModeLabel: $('alertModeLabel'),
         gpsBox: $('gpsBox'),
         gpsMsg: $('gpsMsg'),
         gpsAcc: $('gpsAcc'),
@@ -749,38 +1112,88 @@
         demoSliderLabel: $('demoSliderLabel'),
         limitSlider: $('limitSlider'),
         limitLabel: $('limitLabel'),
+        calibSlider: $('calibSlider'),
+        calibLabel: $('calibLabel'),
         brightSlider: $('brightSlider'),
         brightLabel: $('brightLabel'),
+        btnUnit: $('btnUnit'),
+        unitLabel: $('unitLabel'),
         btnWake: $('btnWake'),
         wakeLabel: $('wakeLabel'),
-        swatches: document.querySelectorAll('.swatch')
+        navSearchInput: $('navSearchInput'),
+        btnNavSearch: $('btnNavSearch'),
+        navStatusMsg: $('navStatusMsg'),
+        navResults: $('navResults'),
+        activeRouteBox: $('activeRouteBox'),
+        activeDestName: $('activeDestName'),
+        activeRouteSummary: $('activeRouteSummary'),
+        btnNextDemoStep: $('btnNextDemoStep'),
+        btnStopNav: $('btnStopNav'),
+        sprintStatus: $('sprintStatus'),
+        sprintBestLabel: $('sprintBestLabel'),
+        btnSaveTrip: $('btnSaveTrip'),
+        btnReset: $('btnReset'),
+        btnClearHistory: $('btnClearHistory'),
+        historyList: $('historyList'),
+        swatches: document.querySelectorAll('.swatch'),
+        tabBtns: document.querySelectorAll('.tab-btn'),
+        tabPanes: document.querySelectorAll('.tab-pane'),
+        limitChips: document.querySelectorAll('.limit-chip')
       };
+
+      // Build 24 segments for Sport bar
+      const sportSegs = [];
+      for (let i = 0; i < 24; i++) {
+        const s = document.createElement('div');
+        s.className = 'sport-seg';
+        el.sportBarTrack.appendChild(s);
+        sportSegs.push(s);
+      }
 
       const ARC_LEN = 402;
       const MAX_GAUGE = 180;
       let audioCtx = null;
 
-      function beep() {
-        if (!state.soundEnabled) return;
+      function speak(text) {
+        if (state.alertMode !== 'voice' || !('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'en-US';
+          u.rate = 1.05;
+          window.speechSynthesis.speak(u);
+        } catch (_) {}
+      }
+
+      function triggerOverSpeedAlert() {
+        if (state.alertMode === 'mute') return;
         const now = Date.now();
-        if (now - state.lastBeep < 1600) return;
+        const cooldown = state.alertMode === 'voice' ? 5000 : 1600;
+        if (now - state.lastBeep < cooldown) return;
         state.lastBeep = now;
+
+        // Play subtle beep
         try {
           const AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) return;
-          if (!audioCtx) audioCtx = new AC();
-          if (audioCtx.state === 'suspended') audioCtx.resume();
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-          gain.gain.setValueAtTime(0.09, audioCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start();
-          osc.stop(audioCtx.currentTime + 0.19);
+          if (AC) {
+            if (!audioCtx) audioCtx = new AC();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.16);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.17);
+          }
         } catch (_) {}
+
+        if (state.alertMode === 'voice') {
+          speak('Slow down, speed limit exceeded');
+        }
       }
 
       const toDispSpeed = (kmh) => state.unit === 'mph' ? kmh * 0.621371 : kmh;
@@ -791,8 +1204,8 @@
         return d[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
       }
 
-      function haversineKm(lat1, lon1, lat2, lon2) {
-        const R = 6371;
+      function haversineM(lat1, lon1, lat2, lon2) {
+        const R = 6371000;
         const r = (x) => (x * Math.PI) / 180;
         const dLat = r(lat2 - lat1);
         const dLon = r(lon2 - lon1);
@@ -800,6 +1213,161 @@
         return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
       }
 
+      function formatMeters(m) {
+        if (m < 1000) return `${Math.max(10, Math.round(m / 10) * 10)} m`;
+        return `${(m / 1000).toFixed(1)} km`;
+      }
+
+      // Navigation Arrow SVGs
+      function getNavArrowSvg(type, modifier) {
+        const m = (modifier || '').toLowerCase();
+        if (type === 'arrive') {
+          return `<svg viewBox="0 0 64 64" width="52" height="52" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="26" r="10"/><path d="M32 56s18-16 18-30a18 18 0 1 0-36 0c0 14 18 30 18 30z"/></svg>`;
+        }
+        if (type === 'roundabout' || type === 'rotary') {
+          return `<svg viewBox="0 0 64 64" width="52" height="52" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="30" r="12"/><path d="M32 56V42"/><path d="M40 21l10-10m0 0h-9m9 0v9"/></svg>`;
+        }
+        if (m.includes('uturn')) {
+          return `<svg viewBox="0 0 64 64" width="52" height="52" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M44 54V24a12 12 0 0 0-24 0v22"/><path d="M11 37l9 9 9-9"/></svg>`;
+        }
+        if (m.includes('left')) {
+          return `<svg viewBox="0 0 64 64" width="52" height="52" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M42 54V26H16"/><path d="M26 16L16 26l10 10"/></svg>`;
+        }
+        if (m.includes('right')) {
+          return `<svg viewBox="0 0 64 64" width="52" height="52" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 54V26h26"/><path d="M38 16l10 10-10 10"/></svg>`;
+        }
+        // Straight / depart
+        return `<svg viewBox="0 0 64 64" width="52" height="52" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M32 54V12"/><path d="M20 24l12-12 12 12"/></svg>`;
+      }
+
+      function updateNavHud(distOverrideM) {
+        if (!state.navActive || !state.navSteps.length) {
+          el.hudNavPanel.classList.remove('active');
+          el.activeRouteBox.classList.add('hidden');
+          return;
+        }
+        el.hudNavPanel.classList.add('active');
+        el.activeRouteBox.classList.remove('hidden');
+        el.btnNextDemoStep.classList.toggle('hidden', state.mode !== 'demo');
+
+        const step = state.navSteps[Math.min(state.navStepIdx, state.navSteps.length - 1)];
+        const mType = step.maneuver?.type || 'continue';
+        const mMod = step.maneuver?.modifier || 'straight';
+        const street = step.name || (mType === 'arrive' ? (state.navDest?.name || 'Destination') : 'Continue');
+
+        let stepDistM = typeof distOverrideM === 'number' ? distOverrideM : (step.distance || 0);
+        if (state.mode === 'gps' && state.currentPos && step.maneuver?.location) {
+          const [lon, lat] = step.maneuver.location;
+          stepDistM = haversineM(state.currentPos.lat, state.currentPos.lon, lat, lon);
+          // Advance step when within 30m of maneuver
+          if (stepDistM < 30 && state.navStepIdx < state.navSteps.length - 1) {
+            state.navStepIdx++;
+            state.navSpokenStep = -1;
+            updateNavHud();
+            return;
+          }
+        }
+
+        el.navArrowBox.innerHTML = getNavArrowSvg(mType, mMod);
+        el.navStepDist.textContent = mType === 'arrive' && stepDistM < 40 ? 'ARRIVED' : formatMeters(stepDistM);
+        el.navStepStreet.textContent = street;
+
+        // Remaining distance & ETA
+        let remDist = stepDistM;
+        let remDur = 0;
+        for (let i = state.navStepIdx + 1; i < state.navSteps.length; i++) {
+          remDist += state.navSteps[i].distance || 0;
+          remDur += state.navSteps[i].duration || 0;
+        }
+        remDur += step.duration || 0;
+        const mins = Math.max(1, Math.round(remDur / 60));
+        const remStr = `${(remDist / 1000).toFixed(1)} km • ${mins} min`;
+        el.navEtaLine.textContent = remStr;
+        el.activeRouteSummary.textContent = remStr;
+
+        // Voice instruction once per step when approaching
+        if (state.navSpokenStep !== state.navStepIdx && (stepDistM < 350 || state.mode === 'demo')) {
+          state.navSpokenStep = state.navStepIdx;
+          const actionText = mType === 'arrive'
+            ? 'You have arrived at your destination'
+            : `In ${formatMeters(stepDistM)}, ${mMod ? 'turn ' + mMod : 'continue'} ${step.name ? 'onto ' + step.name : ''}`;
+          speak(actionText);
+        }
+      }
+
+      async function searchDestination() {
+        const q = el.navSearchInput.value.trim();
+        if (!q) return;
+        el.navStatusMsg.textContent = 'تلاش کیا جا رہا ہے...';
+        el.navResults.innerHTML = '';
+        try {
+          const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=5`;
+          const res = await fetch(url, { headers: { 'Accept-Language': 'en' } });
+          const data = await res.json();
+          if (!data.length) {
+            el.navStatusMsg.textContent = 'کوئی جگہ نہیں ملی۔ شہر کا نام ساتھ لکھ کر دوبارہ کوشش کریں۔';
+            return;
+          }
+          el.navStatusMsg.textContent = 'اپنی منزل پر کلک کریں:';
+          data.forEach((item) => {
+            const btn = document.createElement('button');
+            btn.className = 'result-item';
+            const shortName = item.display_name.split(',').slice(0, 3).join(', ');
+            btn.innerHTML = `<span>${shortName}</span><span style="color:var(--hud-color); font-weight:700">GO →</span>`;
+            btn.addEventListener('click', () => startRouteTo({
+              name: item.display_name.split(',')[0],
+              lat: parseFloat(item.lat),
+              lon: parseFloat(item.lon)
+            }));
+            el.navResults.appendChild(btn);
+          });
+        } catch (_) {
+          el.navStatusMsg.textContent = 'انٹرنیٹ کنیکشن چیک کریں — راستہ تلاش کرنے کے لیے انٹرنیٹ درکار ہے۔';
+        }
+      }
+
+      async function startRouteTo(dest) {
+        // Use live GPS if available, otherwise fallback to Lahore center for Demo preview
+        const origin = state.currentPos || { lat: 31.5204, lon: 74.3587 };
+        el.navStatusMsg.textContent = 'راستہ تیار کیا جا رہا ہے...';
+        try {
+          const url = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${dest.lon},${dest.lat}?overview=false&steps=true`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (!data.routes || !data.routes.length) {
+            el.navStatusMsg.textContent = 'اس منزل کا ڈرائیونگ راستہ نہیں ملا۔';
+            return;
+          }
+          const route = data.routes[0];
+          const steps = route.legs.flatMap(l => l.steps || []);
+          state.navActive = true;
+          state.navDest = dest;
+          state.navSteps = steps;
+          state.navStepIdx = steps.length > 1 ? 1 : 0; // Skip initial depart step if next turn exists
+          state.navTotalDistM = route.distance;
+          state.navTotalDurS = route.duration;
+          state.navSpokenStep = -1;
+
+          el.activeDestName.textContent = `→ ${dest.name}`;
+          el.navResults.innerHTML = '';
+          el.navStatusMsg.textContent = 'راستہ فعال ہو گیا! اب HUD پر تیر (Arrows) نظر آ رہے ہیں۔';
+          updateNavHud();
+        } catch (_) {
+          el.navStatusMsg.textContent = 'راؤٹ لوڈ کرنے میں مسئلہ آیا۔ دوبارہ کوشش کریں۔';
+        }
+      }
+
+      function stopNavigation() {
+        state.navActive = false;
+        state.navDest = null;
+        state.navSteps = [];
+        state.navStepIdx = 0;
+        el.hudNavPanel.classList.remove('active');
+        el.activeRouteBox.classList.add('hidden');
+        el.navStatusMsg.textContent = 'نیویگیشن بند کر دی گئی۔';
+      }
+
+      // UI Sync Helpers
       function updateLimitDot() {
         const ratio = Math.min(1, Math.max(0, state.speedLimitKmh / MAX_GAUGE));
         const angle = Math.PI * (1 - ratio);
@@ -826,6 +1394,46 @@
         }
       }
 
+      const STYLES = [
+        { id: 'classic', label: 'Classic Arc' },
+        { id: 'minimal', label: 'Minimal Night' },
+        { id: 'sport', label: 'Sport / Jet' }
+      ];
+      function applyStyleUI() {
+        el.hudScreen.classList.remove('style-minimal', 'style-sport');
+        if (state.hudStyle === 'minimal') el.hudScreen.classList.add('style-minimal');
+        if (state.hudStyle === 'sport') el.hudScreen.classList.add('style-sport');
+        const cur = STYLES.find(s => s.id === state.hudStyle) || STYLES[0];
+        el.styleLabel.textContent = cur.label;
+      }
+
+      const ALERT_MODES = [
+        { id: 'voice', label: 'Voice + Beep', on: true },
+        { id: 'beep', label: 'Beep Only', on: true },
+        { id: 'mute', label: 'Muted', on: false }
+      ];
+      function applyAlertUI() {
+        const cur = ALERT_MODES.find(a => a.id === state.alertMode) || ALERT_MODES[0];
+        el.alertModeLabel.textContent = cur.label;
+        el.btnAlertMode.classList.toggle('on', cur.on);
+      }
+
+      const ROTATE_MODES = [
+        { id: 'landscape-primary', label: 'آڑا لاک (دائیں)', on: true },
+        { id: 'landscape-secondary', label: 'آڑا لاک (بائیں)', on: true },
+        { id: 'portrait', label: 'کھڑا (Portrait)', on: false },
+        { id: 'auto', label: 'آٹو (Auto)', on: false }
+      ];
+      function applyRotateUI() {
+        const cur = ROTATE_MODES.find(r => r.id === state.rotateMode) || ROTATE_MODES[0];
+        el.rotateLabel.textContent = cur.label;
+        el.btnRotate.classList.toggle('on', cur.on);
+      }
+
+      function applyDayNightUI() {
+        el.dayNightLabel.textContent = state.isNightPreset ? '🌙 رات موڈ' : '☀️ دن موڈ';
+      }
+
       function applyTheme(isOver) {
         const c = isOver ? '#ff2e4c' : state.hudColor;
         const g = isOver ? 'rgba(255,46,76,0.75)' : state.hudGlow;
@@ -834,11 +1442,41 @@
         el.hudScreen.style.filter = `brightness(${state.brightness / 100})`;
       }
 
+      // Trip History
+      function loadHistory() {
+        try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
+        catch (_) { return []; }
+      }
+
+      function renderHistory() {
+        const list = loadHistory();
+        if (!list.length) {
+          el.historyList.innerHTML = `<div class="tile-sub urdu" style="text-align:center; padding:10px">ابھی تک کوئی سفر محفوظ نہیں کیا گیا۔</div>`;
+          return;
+        }
+        el.historyList.innerHTML = list.map(t => `
+          <div class="history-item">
+            <div>
+              <div style="font-weight:700">${t.date}</div>
+              <div style="color:var(--text-muted); font-size:11px">Time ${t.duration} • Avg ${t.avg} km/h</div>
+            </div>
+            <div style="text-align:right">
+              <div style="color:var(--hud-color); font-weight:800">${t.dist} km</div>
+              <div style="color:var(--text-muted); font-size:11px">Max ${t.max} km/h</div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Main Render
       function render() {
         const speed = Math.round(toDispSpeed(state.speedKmh));
         const maxSpd = Math.round(toDispSpeed(state.maxSpeedKmh));
         const limit = Math.round(toDispSpeed(state.speedLimitKmh));
         const trip = toDispDist(state.tripKm);
+        const elapsedSec = Math.max(1, Math.floor((Date.now() - state.startTime) / 1000));
+        const avgKmh = state.tripKm > 0.01 ? (state.tripKm / (elapsedSec / 3600)) : 0;
+        const avgDisp = Math.round(toDispSpeed(Math.min(avgKmh, state.maxSpeedKmh || 200)));
         const isOver = state.speedKmh > state.speedLimitKmh && state.speedKmh > 2;
 
         el.hudSpeed.textContent = speed;
@@ -846,24 +1484,51 @@
         el.hudLimitVal.textContent = limit;
         el.hudTrip.textContent = trip.toFixed(2);
         el.hudTripUnit.textContent = state.unit === 'mph' ? 'mi' : 'km';
+        el.hudAvg.textContent = avgDisp;
+        el.hudAvgUnit.textContent = state.unit === 'mph' ? 'mph' : 'km/h';
         el.hudMax.textContent = maxSpd;
         el.hudMaxUnit.textContent = state.unit === 'mph' ? 'mph' : 'km/h';
 
+        // Classic Arc
         const ratio = Math.min(1, Math.max(0, state.speedKmh / MAX_GAUGE));
         el.speedArc.style.strokeDashoffset = (ARC_LEN * (1 - ratio)).toFixed(1);
 
+        // Sport Bar
+        const litCount = Math.round(ratio * sportSegs.length);
+        for (let i = 0; i < sportSegs.length; i++) {
+          sportSegs[i].classList.toggle('lit', i < litCount);
+        }
+        el.hudGForce.textContent = `${state.gForce.toFixed(2)}g`;
+
+        // 0-100 km/h Sprint logic
+        if (state.speedKmh <= 2) {
+          state.sprintArmed = true;
+          state.sprintStartMs = null;
+          el.sprintStatus.textContent = 'Armed — accelerate to 100 km/h';
+        } else if (state.sprintArmed && state.sprintStartMs === null && state.speedKmh > 4) {
+          state.sprintStartMs = Date.now();
+          el.sprintStatus.textContent = 'Timing 0–100 km/h...';
+        } else if (state.sprintStartMs !== null && state.speedKmh >= 100) {
+          state.sprintResultSec = (Date.now() - state.sprintStartMs) / 1000;
+          state.sprintStartMs = null;
+          state.sprintArmed = false;
+          const resTxt = `${state.sprintResultSec.toFixed(1)}s`;
+          el.sprintBestLabel.textContent = resTxt;
+          el.hudZeroToHundred.textContent = `0-100: ${resTxt}`;
+          el.sprintStatus.textContent = `Completed in ${resTxt}! Stop to re-arm.`;
+        }
+
+        // Over speed alert
         el.overLimitPill.classList.toggle('show', isOver);
-        if (isOver) beep();
+        if (isOver) triggerOverSpeedAlert();
         applyTheme(isOver);
 
+        // Compass & Clock
         const deg = Math.round(((state.headingDeg % 360) + 360) % 360);
         el.hudCompassDir.textContent = degToDir(deg);
         el.hudCompassDeg.textContent = `${deg}°`;
-
         el.hudClock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-        const sec = Math.floor((Date.now() - state.startTime) / 1000);
-        el.hudTime.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+        el.hudTime.textContent = `${String(Math.floor(elapsedSec / 60)).padStart(2, '0')}:${String(elapsedSec % 60).padStart(2, '0')}`;
 
         const uLbl = state.unit === 'mph' ? 'mph' : 'km/h';
         el.limitLabel.textContent = `${limit} ${uLbl}`;
@@ -880,20 +1545,30 @@
           if (state.autoDrive) {
             simPhase += dt * 0.45;
             const target = 62 + Math.sin(simPhase) * 28 + Math.sin(simPhase * 2.3) * 10;
-            state.speedKmh += (Math.max(0, target) - state.speedKmh) * Math.min(1, dt * 3.5);
-            el.demoSlider.value = Math.round(state.speedKmh);
+            state.rawSpeedKmh += (Math.max(0, target) - state.rawSpeedKmh) * Math.min(1, dt * 3.5);
+            el.demoSlider.value = Math.round(state.rawSpeedKmh);
             state.headingDeg = (state.headingDeg + dt * 7) % 360;
           } else {
-            state.speedKmh += (state.targetDemoSpeed - state.speedKmh) * Math.min(1, dt * 6);
+            state.rawSpeedKmh += (state.targetDemoSpeed - state.rawSpeedKmh) * Math.min(1, dt * 6);
           }
+          state.speedKmh = state.rawSpeedKmh > 0.5 ? Math.max(0, state.rawSpeedKmh + state.calibrationKmh) : 0;
           if (state.speedKmh > 0.5) state.tripKm += (state.speedKmh / 3600) * dt;
           if (state.speedKmh > state.maxSpeedKmh) state.maxSpeedKmh = state.speedKmh;
+        }
+
+        // Smooth longitudinal G-force estimate from speed delta
+        if (dt > 0.01) {
+          const dvMs = (state.speedKmh - state.lastSpeedKmh) / 3.6;
+          const instantG = Math.abs(dvMs / dt) / 9.81;
+          state.gForce = state.gForce * 0.85 + Math.min(2.0, instantG) * 0.15;
+          state.lastSpeedKmh = state.speedKmh;
         }
 
         render();
         requestAnimationFrame(loop);
       }
 
+      // GPS
       function startGps() {
         if (!('geolocation' in navigator)) {
           el.statusDot.className = 'dot err';
@@ -901,33 +1576,37 @@
           return;
         }
         el.statusDot.className = 'dot warn';
-        el.gpsMsg.textContent = 'موبائل GPS سگنل تلاش کیا جا رہا ہے... (کھلی جگہ پر فوراً کنیکٹ ہوگا)';
+        el.gpsMsg.textContent = 'موبائل GPS سگنل تلاش کیا جا رہا ہے...';
         state.lastCoords = null;
 
         state.gpsWatchId = navigator.geolocation.watchPosition(
           (pos) => {
             const { speed, heading, accuracy, altitude, latitude, longitude } = pos.coords;
-            const kmh = (typeof speed === 'number' && speed >= 0) ? speed * 3.6 : 0;
-            state.speedKmh = kmh < 1.2 ? 0 : kmh;
+            state.currentPos = { lat: latitude, lon: longitude };
+            const raw = (typeof speed === 'number' && speed >= 0) ? speed * 3.6 : 0;
+            state.rawSpeedKmh = raw < 1.2 ? 0 : raw;
+            state.speedKmh = state.rawSpeedKmh > 0 ? Math.max(0, state.rawSpeedKmh + state.calibrationKmh) : 0;
             if (state.speedKmh > state.maxSpeedKmh) state.maxSpeedKmh = state.speedKmh;
             if (typeof heading === 'number' && !isNaN(heading)) state.headingDeg = heading;
+
             if (state.lastCoords && accuracy < 50) {
-              const dist = haversineKm(state.lastCoords.lat, state.lastCoords.lon, latitude, longitude);
-              if (dist > 0.004 && dist < 1) state.tripKm += dist;
+              const distM = haversineM(state.lastCoords.lat, state.lastCoords.lon, latitude, longitude);
+              if (distM > 4 && distM < 1000) state.tripKm += distM / 1000;
             }
             state.lastCoords = { lat: latitude, lon: longitude };
+
             el.gpsAcc.textContent = accuracy ? Math.round(accuracy) : '--';
             el.gpsAlt.textContent = altitude !== null ? Math.round(altitude) : '--';
             el.statusDot.className = 'dot';
             el.gpsMsg.textContent = 'GPS کنیکٹ ہو گیا — لائیو رفتار فعال ہے';
+
+            if (state.navActive) updateNavHud();
           },
           (err) => {
             el.statusDot.className = 'dot warn';
-            if (err.code === 1) {
-              el.gpsMsg.textContent = 'لوکیشن کی اجازت نہیں ملی۔ براؤزر میں Location Allow کریں یا Demo موڈ دبائیں۔';
-            } else {
-              el.gpsMsg.textContent = 'GPS سگنل کمزور ہے — باہر کھلی جگہ ٹرائی کریں یا Demo موڈ چیک کریں۔';
-            }
+            el.gpsMsg.textContent = err.code === 1
+              ? 'لوکیشن کی اجازت نہیں ملی۔ براؤزر میں Location Allow کریں۔'
+              : 'GPS سگنل کمزور ہے — کھلی جگہ پر ٹرائی کریں یا Demo موڈ چیک کریں۔';
           },
           { enableHighAccuracy: true, maximumAge: 500, timeout: 12000 }
         );
@@ -947,8 +1626,10 @@
         el.gpsBox.classList.toggle('hidden', m !== 'gps');
         el.demoBox.classList.toggle('hidden', m !== 'demo');
         el.hudModeBadge.textContent = m === 'gps' ? 'GPS LIVE' : 'DEMO';
+        el.btnNextDemoStep.classList.toggle('hidden', !(m === 'demo' && state.navActive));
         if (m === 'gps') {
-          el.statusSub.textContent = 'لائیو GPS موڈ — گاڑی کے لیے تیار';
+          el.statusSub.textContent = 'لائیو GPS موڈ — نیویگیشن اور HUD تیار';
+          state.rawSpeedKmh = 0;
           state.speedKmh = 0;
           startGps();
         } else {
@@ -958,6 +1639,7 @@
         }
       }
 
+      // Wake Lock & Orientation Lock
       async function requestWakeLock(silent) {
         if (!('wakeLock' in navigator)) {
           if (!silent) el.wakeLabel.textContent = 'N/A';
@@ -977,44 +1659,15 @@
         }
       }
 
-      async function toggleWakeLock() {
-        if (state.wakeLock) {
-          await state.wakeLock.release();
-          state.wakeLock = null;
-          el.wakeLabel.textContent = 'OFF';
-          el.btnWake.classList.remove('active');
-        } else {
-          await requestWakeLock(false);
-        }
-      }
-
-      let hintTimer = null;
-      const focusHintEl = document.querySelector('.focus-hint');
-
-      const ROTATE_MODES = [
-        { id: 'landscape-primary', label: 'آڑا لاک (دائیں)', on: true },
-        { id: 'landscape-secondary', label: 'آڑا لاک (بائیں)', on: true },
-        { id: 'portrait', label: 'کھڑا (Portrait)', on: false },
-        { id: 'auto', label: 'آٹو (Auto)', on: false }
-      ];
-
-      function applyRotateUI() {
-        const current = ROTATE_MODES.find(r => r.id === state.rotateMode) || ROTATE_MODES[0];
-        el.rotateLabel.textContent = current.label;
-        el.btnRotate.classList.toggle('on', current.on);
-      }
-
       async function applyFocusOrientation() {
         document.body.classList.remove('css-rot-90', 'css-rot-270');
         if (state.rotateMode === 'auto') return;
-
         let nativeLocked = false;
         if (screen.orientation && screen.orientation.lock) {
           try {
             await screen.orientation.lock(state.rotateMode);
             nativeLocked = true;
           } catch (_) {
-            // Try generic 'landscape' if primary/secondary rejected
             if (state.rotateMode.startsWith('landscape')) {
               try {
                 await screen.orientation.lock('landscape');
@@ -1023,8 +1676,6 @@
             }
           }
         }
-
-        // CSS fallback if OS orientation lock wasn't supported or phone is still portrait
         if (!nativeLocked && state.rotateMode.startsWith('landscape')) {
           setTimeout(() => {
             if (state.focusMode && window.innerHeight > window.innerWidth) {
@@ -1036,21 +1687,21 @@
         }
       }
 
+      let hintTimer = null;
+      const focusHintEl = document.querySelector('.focus-hint');
+
       async function setFocusMode(on) {
         state.focusMode = on;
         document.body.classList.toggle('focus-mode', on);
         if (hintTimer) clearTimeout(hintTimer);
         if (focusHintEl) focusHintEl.classList.remove('fade-out');
-
         if (on) {
           hintTimer = setTimeout(() => {
             if (focusHintEl) focusHintEl.classList.add('fade-out');
           }, 3000);
           requestWakeLock(true);
           if (document.documentElement.requestFullscreen) {
-            try {
-              await document.documentElement.requestFullscreen();
-            } catch (_) {}
+            try { await document.documentElement.requestFullscreen(); } catch (_) {}
           }
           await applyFocusOrientation();
         } else {
@@ -1074,12 +1725,42 @@
         }
       });
 
-      // Events
+      // Tabs
+      el.tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          el.tabBtns.forEach(b => b.classList.remove('active'));
+          el.tabPanes.forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          $(btn.dataset.tab).classList.add('active');
+        });
+      });
+
+      // Event Listeners
       el.btnGps.addEventListener('click', () => setMode('gps'));
       el.btnDemo.addEventListener('click', () => setMode('demo'));
       el.btnFullHud.addEventListener('click', () => setFocusMode(true));
       el.btnFullHudBig.addEventListener('click', () => setFocusMode(true));
       el.hudScreen.addEventListener('click', () => { if (state.focusMode) setFocusMode(false); });
+
+      el.btnDayNight.addEventListener('click', () => {
+        state.isNightPreset = !state.isNightPreset;
+        if (state.isNightPreset) {
+          state.mirrorMode = 1;
+          state.hudColor = '#00ff66';
+          state.hudGlow = 'rgba(0,255,102,0.55)';
+          state.brightness = 90;
+        } else {
+          state.mirrorMode = 0;
+          state.hudColor = '#ffffff';
+          state.hudGlow = 'rgba(255,255,255,0.55)';
+          state.brightness = 100;
+        }
+        el.brightSlider.value = state.brightness;
+        el.brightLabel.textContent = `${state.brightness}%`;
+        applyMirrorUI();
+        applyDayNightUI();
+        savePrefs();
+      });
 
       el.btnMirror.addEventListener('click', () => {
         state.mirrorMode = (state.mirrorMode + 1) % 3;
@@ -1094,23 +1775,62 @@
         savePrefs();
       });
 
+      el.btnStyle.addEventListener('click', () => {
+        const idx = STYLES.findIndex(s => s.id === state.hudStyle);
+        state.hudStyle = STYLES[(idx + 1) % STYLES.length].id;
+        applyStyleUI();
+        savePrefs();
+      });
+
+      el.btnAlertMode.addEventListener('click', () => {
+        const idx = ALERT_MODES.findIndex(a => a.id === state.alertMode);
+        state.alertMode = ALERT_MODES[(idx + 1) % ALERT_MODES.length].id;
+        applyAlertUI();
+        savePrefs();
+      });
+
       el.btnUnit.addEventListener('click', () => {
         state.unit = state.unit === 'kmh' ? 'mph' : 'kmh';
         el.unitLabel.textContent = state.unit === 'mph' ? 'MPH' : 'KM/H';
         savePrefs();
       });
 
-      el.btnSound.addEventListener('click', () => {
-        state.soundEnabled = !state.soundEnabled;
-        el.soundLabel.textContent = state.soundEnabled ? 'ON' : 'MUTED';
-        el.btnSound.classList.toggle('on', state.soundEnabled);
+      el.btnWake.addEventListener('click', async () => {
+        if (state.wakeLock) {
+          await state.wakeLock.release();
+          state.wakeLock = null;
+          el.wakeLabel.textContent = 'OFF';
+          el.btnWake.classList.remove('active');
+        } else {
+          await requestWakeLock(false);
+        }
+      });
+
+      el.limitChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          state.speedLimitKmh = Number(chip.dataset.limit);
+          el.limitSlider.value = state.speedLimitKmh;
+          updateLimitDot();
+          savePrefs();
+        });
+      });
+
+      el.limitSlider.addEventListener('input', (e) => {
+        state.speedLimitKmh = Number(e.target.value);
+        updateLimitDot();
         savePrefs();
       });
 
-      el.btnReset.addEventListener('click', () => {
-        state.tripKm = 0;
-        state.maxSpeedKmh = state.speedKmh;
-        state.startTime = Date.now();
+      el.calibSlider.addEventListener('input', (e) => {
+        state.calibrationKmh = Number(e.target.value);
+        el.calibLabel.textContent = `${state.calibrationKmh >= 0 ? '+' : ''}${state.calibrationKmh} km/h`;
+        savePrefs();
+      });
+
+      el.brightSlider.addEventListener('input', (e) => {
+        state.brightness = Number(e.target.value);
+        el.brightLabel.textContent = `${state.brightness}%`;
+        savePrefs();
       });
 
       el.btnAutoDrive.addEventListener('click', () => {
@@ -1127,20 +1847,6 @@
         state.targetDemoSpeed = Number(e.target.value);
       });
 
-      el.limitSlider.addEventListener('input', (e) => {
-        state.speedLimitKmh = Number(e.target.value);
-        updateLimitDot();
-        savePrefs();
-      });
-
-      el.brightSlider.addEventListener('input', (e) => {
-        state.brightness = Number(e.target.value);
-        el.brightLabel.textContent = `${state.brightness}%`;
-        savePrefs();
-      });
-
-      el.btnWake.addEventListener('click', toggleWakeLock);
-
       el.swatches.forEach((btn) => {
         if (btn.dataset.color === state.hudColor) {
           el.swatches.forEach(s => s.classList.remove('selected'));
@@ -1155,7 +1861,51 @@
         });
       });
 
-      // Battery indicator if supported
+      // Navigation Events
+      el.btnNavSearch.addEventListener('click', searchDestination);
+      el.navSearchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') searchDestination();
+      });
+      el.btnStopNav.addEventListener('click', stopNavigation);
+      el.btnNextDemoStep.addEventListener('click', () => {
+        if (!state.navActive) return;
+        state.navStepIdx = (state.navStepIdx + 1) % state.navSteps.length;
+        state.navSpokenStep = -1;
+        updateNavHud();
+      });
+
+      // Trip Save / Reset / Clear
+      el.btnSaveTrip.addEventListener('click', () => {
+        const sec = Math.max(1, Math.floor((Date.now() - state.startTime) / 1000));
+        const avg = state.tripKm > 0.01 ? Math.round(state.tripKm / (sec / 3600)) : 0;
+        const entry = {
+          date: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+          dist: state.tripKm.toFixed(2),
+          max: Math.round(state.maxSpeedKmh),
+          avg: Math.min(avg, Math.round(state.maxSpeedKmh) || 200),
+          duration: `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`
+        };
+        const list = loadHistory();
+        list.unshift(entry);
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 20)));
+        renderHistory();
+      });
+
+      el.btnReset.addEventListener('click', () => {
+        state.tripKm = 0;
+        state.maxSpeedKmh = state.speedKmh;
+        state.startTime = Date.now();
+        state.sprintResultSec = null;
+        el.sprintBestLabel.textContent = '--.-s';
+        el.hudZeroToHundred.textContent = '0-100: --.-s';
+      });
+
+      el.btnClearHistory.addEventListener('click', () => {
+        localStorage.removeItem(HISTORY_KEY);
+        renderHistory();
+      });
+
+      // Battery
       if ('getBattery' in navigator) {
         navigator.getBattery().then((bat) => {
           const updateBat = () => {
@@ -1168,28 +1918,30 @@
         }).catch(() => {});
       }
 
-      // Re-acquire wake lock when returning to tab in focus mode
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && state.focusMode && !state.wakeLock) {
           requestWakeLock(true);
         }
       });
 
-      // Register Service Worker for Offline PWA
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
 
-      // Restore UI from saved prefs
+      // Init
       el.unitLabel.textContent = state.unit === 'mph' ? 'MPH' : 'KM/H';
-      el.soundLabel.textContent = state.soundEnabled ? 'ON' : 'MUTED';
-      el.btnSound.classList.toggle('on', state.soundEnabled);
       el.limitSlider.value = state.speedLimitKmh;
+      el.calibSlider.value = state.calibrationKmh;
+      el.calibLabel.textContent = `${state.calibrationKmh >= 0 ? '+' : ''}${state.calibrationKmh} km/h`;
       el.brightSlider.value = state.brightness;
       el.brightLabel.textContent = `${state.brightness}%`;
       applyMirrorUI();
       applyRotateUI();
+      applyStyleUI();
+      applyAlertUI();
+      applyDayNightUI();
       updateLimitDot();
+      renderHistory();
       setMode('gps');
       requestAnimationFrame(loop);
     })();
