@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
+  <meta name="color-scheme" content="dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Car HUD Pro" />
@@ -12,6 +13,7 @@
   <title>Car HUD Pro — GPS Speedometer, Navigation & Fuel</title>
   <style>
     :root {
+      color-scheme: dark;
       --hud-color: #00ff66;
       --hud-glow: rgba(0, 255, 102, 0.55);
       --panel-bg: #0c0d10;
@@ -361,6 +363,7 @@
     .gforce-strip {
       display: flex;
       justify-content: space-between;
+      gap: 16px;
       font-family: ui-monospace, monospace;
       font-size: 11px;
       opacity: 0.8;
@@ -896,12 +899,22 @@
               <button class="swatch" data-color="#00e5ff" data-glow="rgba(0,229,255,0.55)" style="background:#00e5ff" title="Cyber Cyan"></button>
               <button class="swatch" data-color="#ffb300" data-glow="rgba(255,179,0,0.55)" style="background:#ffb300" title="Amber Fog"></button>
               <button class="swatch" data-color="#ff2e4c" data-glow="rgba(255,46,76,0.55)" style="background:#ff2e4c" title="Red"></button>
-              <button class="swatch" data-color="#ffffff" data-glow="rgba(255,255,255,0.55)" style="background:#ffffff" title="White"></button>
+              <button class="swatch" data-color="#ffffff" data-glow="rgba(255,255,255,0.55)" style="background:#ffffff; border:2px solid #9ca3af" title="White"></button>
             </div>
             <div style="display:flex; gap:6px">
               <button id="btnUnit" class="btn">Unit: <span id="unitLabel">KM/H</span></button>
               <button id="btnWake" class="btn">Awake: <span id="wakeLabel">OFF</span></button>
             </div>
+          </div>
+        </div>
+
+        <div class="sub-box">
+          <div class="row-between">
+            <div>
+              <div class="slider-label">Share Car HUD Pro</div>
+              <div id="shareMsg" class="tile-sub urdu" style="margin-top:2px">بغیر پلے اسٹور کے واٹس ایپ پر کسی کو بھی بھیجیں</div>
+            </div>
+            <button id="btnShareApp" class="btn active">Share App ↗</button>
           </div>
         </div>
       </div>
@@ -1342,34 +1355,74 @@
           return;
         }
 
-        el.navStatusMsg.textContent = 'تلاش کیا جا رہا ہے...';
+        el.navStatusMsg.textContent = 'قریبی مقامات تلاش کیے جا رہے ہیں...';
         el.navResults.innerHTML = '';
+        const refPos = state.currentPos || { lat: 31.5204, lon: 74.3587 };
+
         try {
-          // Search Pakistan first for better accuracy on local landmarks
-          let res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=pk&q=${encodeURIComponent(q)}&limit=5`, {
-            headers: { 'Accept-Language': 'en' }
-          });
-          let data = await res.json();
-          if (!data.length) {
-            res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=5`, {
+          let results = [];
+
+          // 1. Try Photon fuzzy search biased strongly to user's live GPS location
+          try {
+            const pUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${refPos.lat}&lon=${refPos.lon}&limit=8&lang=en`;
+            const pRes = await fetch(pUrl);
+            const pData = await pRes.json();
+            if (pData && Array.isArray(pData.features)) {
+              const mapped = pData.features.map((f) => {
+                const p = f.properties || {};
+                const [lon, lat] = f.geometry.coordinates;
+                const distKm = haversineM(refPos.lat, refPos.lon, lat, lon) / 1000;
+                const parts = [p.name, p.street, p.district || p.city, p.country].filter(Boolean);
+                return {
+                  name: p.name || p.street || q,
+                  label: parts.slice(0, 3).join(', '),
+                  countryCode: (p.countrycode || '').toLowerCase(),
+                  distKm,
+                  lat,
+                  lon
+                };
+              });
+              // Prefer Pakistan / nearby results within 1200 km first
+              const local = mapped.filter(r => r.countryCode === 'pk' || r.distKm < 1200)
+                                  .sort((a, b) => a.distKm - b.distKm);
+              results = local.slice(0, 5);
+            }
+          } catch (_) {}
+
+          // 2. Fallback to Nominatim strictly within Pakistan if Photon returned nothing local
+          if (!results.length) {
+            const nRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=pk&q=${encodeURIComponent(q)}&limit=5`, {
               headers: { 'Accept-Language': 'en' }
             });
-            data = await res.json();
+            const nData = await nRes.json();
+            results = nData.map((item) => {
+              const lat = parseFloat(item.lat);
+              const lon = parseFloat(item.lon);
+              return {
+                name: item.display_name.split(',')[0],
+                label: item.display_name.split(',').slice(0, 3).join(', '),
+                distKm: haversineM(refPos.lat, refPos.lon, lat, lon) / 1000,
+                lat,
+                lon
+              };
+            });
           }
-          if (!data.length) {
-            el.navStatusMsg.textContent = 'کوئی جگہ نہیں ملی۔ شہر کا نام ساتھ لکھیں یا Google Maps سے Coordinates پیسٹ کریں۔';
+
+          if (!results.length) {
+            el.navStatusMsg.textContent = 'پاکستان میں یہ جگہ نہیں ملی۔ اسپیلنگ چیک کریں، شہر کا نام ساتھ لکھیں، یا Google Maps سے لوکیشن پن پیسٹ کریں۔';
             return;
           }
+
           el.navStatusMsg.textContent = 'اپنی منزل منتخب کریں:';
-          data.forEach((item) => {
+          results.forEach((item) => {
             const btn = document.createElement('button');
             btn.className = 'result-item';
-            const shortName = item.display_name.split(',').slice(0, 3).join(', ');
-            btn.innerHTML = `<span>${shortName}</span><span style="color:var(--hud-color); font-weight:700">GO →</span>`;
+            const distTag = item.distKm < 500 ? ` (${item.distKm.toFixed(1)} km)` : '';
+            btn.innerHTML = `<span style="min-width:0">${item.label}<span style="color:var(--text-muted)">${distTag}</span></span><span style="color:var(--hud-color); font-weight:700; white-space:nowrap; flex-shrink:0">GO →</span>`;
             btn.addEventListener('click', () => startRouteTo({
-              name: item.display_name.split(',')[0],
-              lat: parseFloat(item.lat),
-              lon: parseFloat(item.lon)
+              name: item.name,
+              lat: item.lat,
+              lon: item.lon
             }, false));
             el.navResults.appendChild(btn);
           });
@@ -1952,11 +2005,14 @@
         updateNavHud();
       });
 
-      el.btnSaveTrip.addEventListener('click', () => {
+      let lastSavedTripKm = 0;
+
+      function saveCurrentTrip(isAuto) {
+        if (isAuto && (state.tripKm < 0.5 || Math.abs(state.tripKm - lastSavedTripKm) < 0.2)) return;
         const sec = Math.max(1, Math.floor((Date.now() - state.startTime) / 1000));
         const cost = Math.round((state.tripKm / Math.max(1, state.carAvgKmL)) * state.fuelPricePkr);
         const entry = {
-          date: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+          date: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + (isAuto ? ' (Auto)' : ''),
           dist: state.tripKm.toFixed(2),
           max: Math.round(state.maxSpeedKmh),
           cost,
@@ -1965,11 +2021,16 @@
         const list = loadHistory();
         list.unshift(entry);
         localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 20)));
+        lastSavedTripKm = state.tripKm;
         renderHistory();
-      });
+      }
+
+      el.btnSaveTrip.addEventListener('click', () => saveCurrentTrip(false));
 
       el.btnReset.addEventListener('click', () => {
+        saveCurrentTrip(true);
         state.tripKm = 0;
+        lastSavedTripKm = 0;
         state.maxSpeedKmh = state.speedKmh;
         state.startTime = Date.now();
         state.sprintResultSec = null;
@@ -1981,6 +2042,27 @@
         localStorage.removeItem(HISTORY_KEY);
         renderHistory();
       });
+
+      const btnShareApp = $('btnShareApp');
+      const shareMsg = $('shareMsg');
+      if (btnShareApp) {
+        btnShareApp.addEventListener('click', async () => {
+          const appUrl = 'https://moujjcare-cmyk.github.io/car-hud/';
+          const shareText = 'Car HUD Pro — موبائل کو گاڑی کا Head-Up Display بنائیں (GPS سپیڈومیٹر + نیویگیشن + فیول کاسٹ)۔ لنک کھول کر Location Allow کریں اور Add to Home Screen کر لیں:';
+          if (navigator.share) {
+            try {
+              await navigator.share({ title: 'Car HUD Pro', text: shareText, url: appUrl });
+              return;
+            } catch (_) {}
+          }
+          try {
+            await navigator.clipboard.writeText(`${shareText} ${appUrl}`);
+            if (shareMsg) shareMsg.textContent = 'لنک کاپی ہو گیا! اب واٹس ایپ پر پیسٹ کر دیں۔';
+          } catch (_) {
+            if (shareMsg) shareMsg.textContent = appUrl;
+          }
+        });
+      }
 
       if ('getBattery' in navigator) {
         navigator.getBattery().then((bat) => {
@@ -1995,10 +2077,14 @@
       }
 
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && state.focusMode && !state.wakeLock) {
+        if (document.visibilityState === 'hidden') {
+          saveCurrentTrip(true);
+        } else if (document.visibilityState === 'visible' && state.focusMode && !state.wakeLock) {
           requestWakeLock(true);
         }
       });
+
+      window.addEventListener('pagehide', () => saveCurrentTrip(true));
 
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
