@@ -306,6 +306,44 @@
       animation: blink 0.6s ease-in-out infinite;
     }
     .over-limit-pill.show { display: inline-block; }
+    .over-limit-pill.near {
+      background: #ffb300;
+      color: #000000;
+      animation: none;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .step-btn {
+      appearance: none;
+      background: #0a0b0e;
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 800;
+      font-family: ui-monospace, monospace;
+      cursor: pointer;
+      min-width: 38px;
+      text-align: center;
+    }
+    .step-btn:active { transform: scale(0.95); border-color: var(--hud-color); }
+    .step-readout {
+      flex: 1;
+      text-align: center;
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+      font-weight: 800;
+      background: #0a0b0e;
+      border: 1px solid var(--panel-border);
+      border-radius: 9px;
+      padding: 7px 8px;
+      font-variant-numeric: tabular-nums;
+    }
 
     @keyframes blink {
       0%, 100% { opacity: 1; }
@@ -795,17 +833,17 @@
             <div class="slider-label">Demo Simulator <span class="tile-sub urdu">(ٹیسٹ کرنے کے لیے)</span></div>
             <button id="btnAutoDrive" class="btn active">Pause Auto-Drive</button>
           </div>
-          <div style="display:flex; align-items:center; gap:10px">
-            <span class="slider-val" style="color:var(--text-muted)">0</span>
-            <input id="demoSlider" type="range" min="0" max="180" value="65" />
-            <span id="demoSliderLabel" class="slider-val" style="min-width:62px; text-align:right">65 km/h</span>
+          <div class="stepper">
+            <button class="step-btn" id="btnDemoMinus">− 10</button>
+            <div id="demoSliderLabel" class="step-readout">65 km/h</div>
+            <button class="step-btn" id="btnDemoPlus">+ 10</button>
           </div>
         </div>
 
         <!-- Pakistan Quick Speed Limit Presets -->
         <div class="sub-box">
           <div class="row-between">
-            <span class="slider-label">Speed Limit <span class="tile-sub urdu">(پاکستان پری سیٹس)</span></span>
+            <span class="slider-label">Speed Limit <span class="tile-sub urdu">(5 km/h پہلے الرٹ)</span></span>
             <span id="limitLabel" class="slider-val">80 km/h</span>
           </div>
           <div class="preset-chips">
@@ -814,7 +852,11 @@
             <button class="btn limit-chip" data-limit="100">ہائی وے 100</button>
             <button class="btn limit-chip" data-limit="120">موٹروے 120</button>
           </div>
-          <input id="limitSlider" type="range" min="30" max="160" step="5" value="80" />
+          <div class="stepper">
+            <button class="step-btn" id="btnLimitMinus">− 5</button>
+            <div id="limitStepperVal" class="step-readout">80 km/h</div>
+            <button class="step-btn" id="btnLimitPlus">+ 5</button>
+          </div>
         </div>
       </div>
 
@@ -855,22 +897,31 @@
           </div>
           <div class="sliders-grid">
             <div>
-              <div class="row-between" style="margin-bottom:4px">
+              <div class="row-between" style="margin-bottom:5px">
                 <span class="tile-sub">Car Average (km/L)</span>
-                <span id="avgKmLVal" class="slider-val">13 km/L</span>
               </div>
-              <input id="avgKmLSlider" type="range" min="5" max="30" step="0.5" value="13" />
+              <div class="stepper">
+                <button class="step-btn" id="btnAvgMinus">− 0.5</button>
+                <div id="avgKmLVal" class="step-readout">13.0 km/L</div>
+                <button class="step-btn" id="btnAvgPlus">+ 0.5</button>
+              </div>
             </div>
             <div>
-              <div class="row-between" style="margin-bottom:4px">
+              <div class="row-between" style="margin-bottom:5px">
                 <span class="tile-sub">Petrol Price (Rs/L)</span>
-                <span id="fuelPriceVal" class="slider-val">Rs 265</span>
               </div>
-              <input id="fuelPriceSlider" type="range" min="150" max="400" step="1" value="265" />
+              <div class="stepper">
+                <button class="step-btn" id="btnPriceMinus5" style="padding:7px 7px">−5</button>
+                <button class="step-btn" id="btnPriceMinus1" style="padding:7px 8px">−1</button>
+                <div id="fuelPriceVal" class="step-readout">Rs 265</div>
+                <button class="step-btn" id="btnPricePlus1" style="padding:7px 8px">+1</button>
+                <button class="step-btn" id="btnPricePlus5" style="padding:7px 7px">+5</button>
+              </div>
             </div>
           </div>
           <div class="row-between" style="padding-top:2px; font-size:12px; color:var(--text-muted)">
-            <span>Avg Speed: <strong id="tripAvgSpeed" style="color:var(--text-main)">0 km/h</strong></span>
+            <span>Avg: <strong id="tripAvgSpeed" style="color:var(--text-main)">0 km/h</strong></span>
+            <span>Traffic/Idle: <strong id="tripIdleTime" style="color:#ffb300">00:00</strong></span>
             <span>0–100: <strong id="sprintBestLabel" style="color:var(--text-main)">--.-s</strong></span>
           </div>
           <div class="row-between" style="padding-top:4px">
@@ -941,17 +992,23 @@
           <div class="sub-box">
             <div class="row-between">
               <span class="slider-label">Speed Calibration <span class="tile-sub urdu">(میٹر میچ)</span></span>
-              <span id="calibLabel" class="slider-val">+0 km/h</span>
             </div>
-            <input id="calibSlider" type="range" min="-10" max="10" step="1" value="0" />
+            <div class="stepper">
+              <button class="step-btn" id="btnCalibMinus">− 1</button>
+              <div id="calibLabel" class="step-readout">+0 km/h</div>
+              <button class="step-btn" id="btnCalibPlus">+ 1</button>
+            </div>
           </div>
 
           <div class="sub-box">
             <div class="row-between">
               <span class="slider-label">HUD Brightness</span>
-              <span id="brightLabel" class="slider-val">100%</span>
             </div>
-            <input id="brightSlider" type="range" min="25" max="100" step="5" value="100" />
+            <div class="stepper">
+              <button class="step-btn" id="btnBrightMinus">− 5%</button>
+              <div id="brightLabel" class="step-readout">100%</div>
+              <button class="step-btn" id="btnBrightPlus">+ 5%</button>
+            </div>
           </div>
         </div>
 
@@ -1021,6 +1078,8 @@
         tripActive: false,
         currentTripId: null,
         tripElapsedSec: 0,
+        idleSec: 0,
+        lastCoordTimeMs: 0,
         reportFilter: 'today', // 'today' | '7d' | 'month' | 'all' | 'custom'
         reportView: 'daily',   // 'daily' | 'trips'
         startTime: Date.now(),
@@ -1770,9 +1829,11 @@
           ? Math.min(state.tripKm / (elapsedSec / 3600), state.maxSpeedKmh || 200)
           : 0;
         const isOver = state.speedKmh > state.speedLimitKmh && state.speedKmh > 2;
+        const isNear = !isOver && state.speedKmh >= (state.speedLimitKmh - 5) && state.speedKmh > 10;
 
-        // Live Fuel Cost calculation
-        const fuelLiters = state.tripKm / Math.max(1, state.carAvgKmL);
+        // Live Fuel Cost calculation (Driving fuel + Traffic/Idle fuel @ 0.8 L/hr)
+        const idleLiters = (state.idleSec / 3600) * 0.8;
+        const fuelLiters = (state.tripKm / Math.max(1, state.carAvgKmL)) + idleLiters;
         const fuelCostPkr = Math.round(fuelLiters * state.fuelPricePkr);
 
         el.hudSpeed.textContent = speed;
@@ -1785,6 +1846,12 @@
         el.hudMaxUnit.textContent = state.unit === 'mph' ? 'mph' : 'km/h';
         el.fuelSummaryLive.textContent = `${fuelLiters.toFixed(2)} L • Rs ${fuelCostPkr}`;
         el.tripAvgSpeed.textContent = `${Math.round(toDispSpeed(avgKmh))} ${state.unit === 'mph' ? 'mph' : 'km/h'}`;
+
+        const idleSecInt = Math.floor(state.idleSec);
+        const tripIdleEl = $('tripIdleTime');
+        if (tripIdleEl) {
+          tripIdleEl.textContent = `${String(Math.floor(idleSecInt / 60)).padStart(2, '0')}:${String(idleSecInt % 60).padStart(2, '0')}`;
+        }
 
         // Eco Badge (Active while driving > 15 km/h)
         if (state.speedKmh > 15) {
@@ -1820,9 +1887,21 @@
           el.hudZeroToHundred.textContent = `0-100: ${resTxt}`;
         }
 
-        el.overLimitPill.classList.toggle('show', isOver);
-        if (isOver) triggerOverSpeedAlert();
-        applyTheme(isOver);
+        // Early Warning (-5 km/h amber) + Over Limit (red + voice/beep)
+        el.overLimitPill.classList.toggle('show', isOver || isNear);
+        el.overLimitPill.classList.toggle('near', isNear);
+        if (isOver) {
+          el.overLimitPill.textContent = 'OVER LIMIT';
+          triggerOverSpeedAlert();
+          applyTheme(true);
+        } else if (isNear) {
+          el.overLimitPill.textContent = 'NEAR LIMIT';
+          document.documentElement.style.setProperty('--hud-color', '#ffb300');
+          document.documentElement.style.setProperty('--hud-glow', 'rgba(255,179,0,0.65)');
+          el.hudScreen.style.filter = `brightness(${state.brightness / 100})`;
+        } else {
+          applyTheme(false);
+        }
 
         const deg = Math.round(((state.headingDeg % 360) + 360) % 360);
         el.hudCompassDir.textContent = degToDir(deg);
@@ -1832,7 +1911,9 @@
 
         const uLbl = state.unit === 'mph' ? 'mph' : 'km/h';
         el.limitLabel.textContent = `${limit} ${uLbl}`;
-        el.demoSliderLabel.textContent = `${Math.round(toDispSpeed(Number(el.demoSlider.value)))} ${uLbl}`;
+        const limitStepEl = $('limitStepperVal');
+        if (limitStepEl) limitStepEl.textContent = `${limit} ${uLbl}`;
+        el.demoSliderLabel.textContent = `${Math.round(toDispSpeed(state.autoDrive ? state.rawSpeedKmh : state.targetDemoSpeed))} ${uLbl}`;
       }
 
       let simPhase = 0;
@@ -1846,7 +1927,6 @@
             simPhase += dt * 0.45;
             const target = 62 + Math.sin(simPhase) * 28 + Math.sin(simPhase * 2.3) * 10;
             state.rawSpeedKmh += (Math.max(0, target) - state.rawSpeedKmh) * Math.min(1, dt * 3.5);
-            el.demoSlider.value = Math.round(state.rawSpeedKmh);
             state.headingDeg = (state.headingDeg + dt * 7) % 360;
           } else {
             state.rawSpeedKmh += (state.targetDemoSpeed - state.rawSpeedKmh) * Math.min(1, dt * 6);
@@ -1856,6 +1936,11 @@
             state.tripKm += (state.speedKmh / 3600) * dt;
             if (state.speedKmh > state.maxSpeedKmh) state.maxSpeedKmh = state.speedKmh;
           }
+        }
+
+        // Accumulate Traffic / Idle time when trip is active and car is stopped/crawling (< 3 km/h)
+        if (state.tripActive && state.speedKmh < 3) {
+          state.idleSec += dt;
         }
 
         if (dt > 0.01) {
@@ -1878,9 +1963,11 @@
         el.statusDot.className = 'dot warn';
         el.gpsMsg.textContent = 'موبائل GPS سگنل تلاش کیا جا رہا ہے...';
         state.lastCoords = null;
+        state.lastCoordTimeMs = 0;
 
         state.gpsWatchId = navigator.geolocation.watchPosition(
           (pos) => {
+            const nowMs = Date.now();
             const { speed, heading, accuracy, altitude, latitude, longitude } = pos.coords;
             state.currentPos = { lat: latitude, lon: longitude };
             const raw = (typeof speed === 'number' && speed >= 0) ? speed * 3.6 : 0;
@@ -1889,20 +1976,29 @@
             if (state.tripActive && state.speedKmh > state.maxSpeedKmh) state.maxSpeedKmh = state.speedKmh;
             if (typeof heading === 'number' && !isNaN(heading)) state.headingDeg = heading;
 
-            // Smart GPS Filter: only accumulate distance when trip is active, car is moving (>= 3 km/h), and GPS accuracy is strong (<= 25m)
+            // Smart GPS Filter + Phone Call / Background Gap Recovery (up to 5 km if physically realistic <= 160 km/h)
             if (state.tripActive && accuracy <= 25) {
-              if (state.lastCoords && state.rawSpeedKmh >= 3) {
+              if (state.lastCoords) {
                 const distM = haversineM(state.lastCoords.lat, state.lastCoords.lon, latitude, longitude);
+                const gapSec = state.lastCoordTimeMs ? (nowMs - state.lastCoordTimeMs) / 1000 : 1;
+                const impliedKmh = gapSec > 0.5 ? (distM / gapSec) * 3.6 : 0;
                 const minStepM = Math.max(8, accuracy * 0.5);
-                if (distM >= minStepM && distM < 1000) {
+
+                const isNormalMove = state.rawSpeedKmh >= 3 && distM >= minStepM && distM < 1000;
+                const isCallGapRecovery = gapSec > 4 && distM >= 25 && distM <= 5000 && impliedKmh <= 160;
+
+                if (isNormalMove || isCallGapRecovery) {
                   state.tripKm += distM / 1000;
                   state.lastCoords = { lat: latitude, lon: longitude };
+                  state.lastCoordTimeMs = nowMs;
                 }
-              } else if (!state.lastCoords) {
+              } else {
                 state.lastCoords = { lat: latitude, lon: longitude };
+                state.lastCoordTimeMs = nowMs;
               }
             } else if (!state.tripActive) {
               state.lastCoords = { lat: latitude, lon: longitude };
+              state.lastCoordTimeMs = nowMs;
             }
 
             el.gpsAcc.textContent = accuracy ? Math.round(accuracy) : '--';
@@ -2072,7 +2168,6 @@
           state.hudGlow = 'rgba(255,179,0,0.6)';
           state.brightness = 95;
         }
-        el.brightSlider.value = state.brightness;
         el.brightLabel.textContent = `${state.brightness}%`;
         applyMirrorUI();
         applyEnvModeUI();
@@ -2123,57 +2218,87 @@
         }
       });
 
+      // Scroll-safe +/- Stepper Controls
       el.limitChips.forEach(chip => {
         chip.addEventListener('click', () => {
           state.speedLimitKmh = Number(chip.dataset.limit);
-          el.limitSlider.value = state.speedLimitKmh;
           updateLimitDot();
           savePrefs();
         });
       });
 
-      el.limitSlider.addEventListener('input', (e) => {
-        state.speedLimitKmh = Number(e.target.value);
+      $('btnLimitMinus')?.addEventListener('click', () => {
+        state.speedLimitKmh = Math.max(30, state.speedLimitKmh - 5);
+        updateLimitDot();
+        savePrefs();
+      });
+      $('btnLimitPlus')?.addEventListener('click', () => {
+        state.speedLimitKmh = Math.min(180, state.speedLimitKmh + 5);
         updateLimitDot();
         savePrefs();
       });
 
-      el.calibSlider.addEventListener('input', (e) => {
-        state.calibrationKmh = Number(e.target.value);
+      $('btnCalibMinus')?.addEventListener('click', () => {
+        state.calibrationKmh = Math.max(-10, state.calibrationKmh - 1);
+        el.calibLabel.textContent = `${state.calibrationKmh >= 0 ? '+' : ''}${state.calibrationKmh} km/h`;
+        savePrefs();
+      });
+      $('btnCalibPlus')?.addEventListener('click', () => {
+        state.calibrationKmh = Math.min(10, state.calibrationKmh + 1);
         el.calibLabel.textContent = `${state.calibrationKmh >= 0 ? '+' : ''}${state.calibrationKmh} km/h`;
         savePrefs();
       });
 
-      el.brightSlider.addEventListener('input', (e) => {
-        state.brightness = Number(e.target.value);
+      $('btnBrightMinus')?.addEventListener('click', () => {
+        state.brightness = Math.max(25, state.brightness - 5);
+        el.brightLabel.textContent = `${state.brightness}%`;
+        savePrefs();
+      });
+      $('btnBrightPlus')?.addEventListener('click', () => {
+        state.brightness = Math.min(100, state.brightness + 5);
         el.brightLabel.textContent = `${state.brightness}%`;
         savePrefs();
       });
 
-      el.avgKmLSlider.addEventListener('input', (e) => {
-        state.carAvgKmL = Number(e.target.value);
-        el.avgKmLVal.textContent = `${state.carAvgKmL} km/L`;
+      $('btnAvgMinus')?.addEventListener('click', () => {
+        state.carAvgKmL = Math.max(4, Math.round((state.carAvgKmL - 0.5) * 10) / 10);
+        el.avgKmLVal.textContent = `${state.carAvgKmL.toFixed(1)} km/L`;
+        savePrefs();
+      });
+      $('btnAvgPlus')?.addEventListener('click', () => {
+        state.carAvgKmL = Math.min(35, Math.round((state.carAvgKmL + 0.5) * 10) / 10);
+        el.avgKmLVal.textContent = `${state.carAvgKmL.toFixed(1)} km/L`;
         savePrefs();
       });
 
-      el.fuelPriceSlider.addEventListener('input', (e) => {
-        state.fuelPricePkr = Number(e.target.value);
+      function stepFuelPrice(delta) {
+        state.fuelPricePkr = Math.min(500, Math.max(100, state.fuelPricePkr + delta));
         el.fuelPriceVal.textContent = `Rs ${state.fuelPricePkr}`;
         savePrefs();
-      });
+      }
+      $('btnPriceMinus5')?.addEventListener('click', () => stepFuelPrice(-5));
+      $('btnPriceMinus1')?.addEventListener('click', () => stepFuelPrice(-1));
+      $('btnPricePlus1')?.addEventListener('click', () => stepFuelPrice(1));
+      $('btnPricePlus5')?.addEventListener('click', () => stepFuelPrice(5));
 
       el.btnAutoDrive.addEventListener('click', () => {
         state.autoDrive = !state.autoDrive;
         el.btnAutoDrive.textContent = state.autoDrive ? 'Pause Auto-Drive' : 'Start Auto-Drive';
         el.btnAutoDrive.classList.toggle('active', state.autoDrive);
-        if (!state.autoDrive) state.targetDemoSpeed = Number(el.demoSlider.value);
+        if (!state.autoDrive) state.targetDemoSpeed = Math.round(state.rawSpeedKmh);
       });
 
-      el.demoSlider.addEventListener('input', (e) => {
+      $('btnDemoMinus')?.addEventListener('click', () => {
         state.autoDrive = false;
         el.btnAutoDrive.textContent = 'Start Auto-Drive';
         el.btnAutoDrive.classList.remove('active');
-        state.targetDemoSpeed = Number(e.target.value);
+        state.targetDemoSpeed = Math.max(0, state.targetDemoSpeed - 10);
+      });
+      $('btnDemoPlus')?.addEventListener('click', () => {
+        state.autoDrive = false;
+        el.btnAutoDrive.textContent = 'Start Auto-Drive';
+        el.btnAutoDrive.classList.remove('active');
+        state.targetDemoSpeed = Math.min(180, state.targetDemoSpeed + 10);
       });
 
       el.swatches.forEach((btn) => {
@@ -2225,7 +2350,8 @@
         const sec = state.tripActive
           ? Math.max(1, Math.floor((Date.now() - state.startTime) / 1000))
           : Math.max(1, state.tripElapsedSec);
-        const liters = state.tripKm / Math.max(1, state.carAvgKmL);
+        const idleLiters = (state.idleSec / 3600) * 0.8;
+        const liters = (state.tripKm / Math.max(1, state.carAvgKmL)) + idleLiters;
         const cost = Math.round(liters * state.fuelPricePkr);
         const tripId = state.currentTripId || ('trip_' + Date.now());
         state.currentTripId = tripId;
@@ -2258,9 +2384,11 @@
         state.currentTripId = 'trip_' + Date.now();
         state.tripKm = 0;
         state.tripElapsedSec = 0;
+        state.idleSec = 0;
         state.maxSpeedKmh = state.speedKmh;
         state.startTime = Date.now();
         state.lastCoords = state.currentPos ? { ...state.currentPos } : null;
+        state.lastCoordTimeMs = Date.now();
         state.sprintResultSec = null;
         el.sprintBestLabel.textContent = '--.-s';
         el.hudZeroToHundred.textContent = '0-100: --.-s';
@@ -2301,6 +2429,7 @@
         state.currentTripId = null;
         state.tripKm = 0;
         state.tripElapsedSec = 0;
+        state.idleSec = 0;
         state.maxSpeedKmh = 0;
         state.startTime = Date.now();
         state.sprintResultSec = null;
@@ -2501,14 +2630,9 @@
 
       // Init
       el.unitLabel.textContent = state.unit === 'mph' ? 'MPH' : 'KM/H';
-      el.limitSlider.value = state.speedLimitKmh;
-      el.calibSlider.value = state.calibrationKmh;
       el.calibLabel.textContent = `${state.calibrationKmh >= 0 ? '+' : ''}${state.calibrationKmh} km/h`;
-      el.brightSlider.value = state.brightness;
       el.brightLabel.textContent = `${state.brightness}%`;
-      el.avgKmLSlider.value = state.carAvgKmL;
-      el.avgKmLVal.textContent = `${state.carAvgKmL} km/L`;
-      el.fuelPriceSlider.value = state.fuelPricePkr;
+      el.avgKmLVal.textContent = `${Number(state.carAvgKmL).toFixed(1)} km/L`;
       el.fuelPriceVal.textContent = `Rs ${state.fuelPricePkr}`;
       applyMirrorUI();
       applyRotateUI();
