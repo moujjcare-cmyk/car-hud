@@ -719,6 +719,20 @@
     <!-- Pro Controls Panel -->
     <section class="controls">
 
+      <!-- Clean Auto-Hiding Install App Banner (Only visible before installation) -->
+      <div id="installBanner" class="sub-box hidden" style="padding:9px 11px; border-color:var(--hud-color)">
+        <div class="row-between" style="flex-wrap:nowrap">
+          <div style="min-width:0">
+            <div class="slider-label">Install Car HUD Pro</div>
+            <div id="installBannerSub" class="tile-sub urdu" style="margin-top:2px">موبائل پر ایپ انسٹال کریں (آف لائن بھی چلے گی)</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0">
+            <button id="btnInstallApp" class="btn active" style="padding:7px 12px">Install</button>
+            <button id="btnDismissInstall" class="btn" style="padding:6px 9px" title="Hide">✕</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Big Primary Full HUD + Environment Mode Row -->
       <div class="row-between" style="gap:8px">
         <button id="btnFullHudBig" class="btn active" style="flex:1; padding:10px 12px; font-size:13px">
@@ -2048,7 +2062,7 @@
       if (btnShareApp) {
         btnShareApp.addEventListener('click', async () => {
           const appUrl = 'https://moujjcare-cmyk.github.io/car-hud/';
-          const shareText = 'Car HUD Pro — موبائل کو گاڑی کا Head-Up Display بنائیں (GPS سپیڈومیٹر + نیویگیشن + فیول کاسٹ)۔ لنک کھول کر Location Allow کریں اور Add to Home Screen کر لیں:';
+          const shareText = 'Car HUD Pro — موبائل کو گاڑی کا Head-Up Display بنائیں (GPS سپیڈومیٹر + نیویگیشن + فیول کاسٹ)\n\nلنک کھول کر Location Allow کریں اور اوپر Install بٹن دبا دیں:';
           if (navigator.share) {
             try {
               await navigator.share({ title: 'Car HUD Pro', text: shareText, url: appUrl });
@@ -2056,12 +2070,72 @@
             } catch (_) {}
           }
           try {
-            await navigator.clipboard.writeText(`${shareText} ${appUrl}`);
+            await navigator.clipboard.writeText(`${shareText}\n${appUrl}`);
             if (shareMsg) shareMsg.textContent = 'لنک کاپی ہو گیا! اب واٹس ایپ پر پیسٹ کر دیں۔';
           } catch (_) {
             if (shareMsg) shareMsg.textContent = appUrl;
           }
         });
+      }
+
+      // Auto-Hiding PWA Install Button
+      const installBanner = $('installBanner');
+      const installBannerSub = $('installBannerSub');
+      const btnInstallApp = $('btnInstallApp');
+      const btnDismissInstall = $('btnDismissInstall');
+      let deferredInstallPrompt = null;
+
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+      function hideInstallBanner() {
+        if (installBanner) installBanner.classList.add('hidden');
+      }
+
+      if (!isStandalone && installBanner) {
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          installBanner.classList.remove('hidden');
+        });
+
+        window.addEventListener('appinstalled', () => {
+          deferredInstallPrompt = null;
+          hideInstallBanner();
+        });
+
+        if (btnInstallApp) {
+          btnInstallApp.addEventListener('click', async () => {
+            if (deferredInstallPrompt) {
+              deferredInstallPrompt.prompt();
+              try {
+                const choice = await deferredInstallPrompt.userChoice;
+                if (choice && choice.outcome === 'accepted') {
+                  hideInstallBanner();
+                }
+              } catch (_) {}
+              deferredInstallPrompt = null;
+            } else if (isIos && installBannerSub) {
+              installBannerSub.textContent = 'آئی فون پر نیچے Share (⬆️) دبا کر Add to Home Screen کریں۔';
+            }
+          });
+        }
+
+        if (btnDismissInstall) {
+          btnDismissInstall.addEventListener('click', hideInstallBanner);
+        }
+
+        // On iPhone Safari (no beforeinstallprompt), show subtle 1-line guide until dismissed/installed
+        if (isIos && !sessionStorage.getItem('hud_ios_dismissed')) {
+          if (installBannerSub) installBannerSub.textContent = 'آئی فون: نیچے Share (⬆️) ← Add to Home Screen';
+          if (btnInstallApp) btnInstallApp.classList.add('hidden');
+          installBanner.classList.remove('hidden');
+          if (btnDismissInstall) {
+            btnDismissInstall.addEventListener('click', () => {
+              sessionStorage.setItem('hud_ios_dismissed', '1');
+            });
+          }
+        }
       }
 
       if ('getBattery' in navigator) {
